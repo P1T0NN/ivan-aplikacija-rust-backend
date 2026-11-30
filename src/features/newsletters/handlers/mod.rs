@@ -1,0 +1,2 @@
+pub mod subscribe_to_newsletter_endpoint;
+pub mod unsubscribe_to_newsletter_endpoint;

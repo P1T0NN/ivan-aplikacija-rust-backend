@@ -1,0 +1,3 @@
+pub mod create_affiliate_endpoint;
+pub mod update_affiliate_status_endpoint;
+pub mod delete_affiliate_endpoint;

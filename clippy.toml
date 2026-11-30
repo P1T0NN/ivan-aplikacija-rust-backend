@@ -1,0 +1,6 @@
+# Unchecked sqlx query functions are banned: a typo in a table or column name would only fail at runtime.
+disallowed-methods = [
+    { path = "sqlx::query", reason = "use sqlx::query! (checked against the database at compile time)" },
+    { path = "sqlx::query_as", reason = "use sqlx::query_as! (checked against the database at compile time)" },
+    { path = "sqlx::query_scalar", reason = "use sqlx::query_scalar! (checked against the database at compile time)" },
+]
