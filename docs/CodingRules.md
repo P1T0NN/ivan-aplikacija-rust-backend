@@ -72,6 +72,11 @@ When a list has filters, use the same filters in the row and count queries. The 
 
 - Use `match` when multiple outcomes need different handling or when the expression needs to produce a value from the matched result.
 
+## JSON request validation
+
+- In `*_endpoint.rs` files, extract JSON request bodies with `ValidatedJson(payload): ValidatedJson<RequestType>`. Import `ValidatedJson` from `crate::features::validation::validation_types` and declare the request's rules with `#[derive(garde::Validate)]` and field-level `#[garde(...)]` attributes in the feature's `*_types.rs` file.
+- Use a plain `Json<T>` request extractor only when the user gives a reason or the implementing agent identifies and states a concrete reason for that endpoint. JSON responses can still use `Json<T>`.
+
 ## Errors
 
 The only error system is `src/errors.rs`. Do NOT create another error type, response format, error helper, or `IntoResponse` impl for errors. Reuse what exists.

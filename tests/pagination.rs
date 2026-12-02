@@ -18,7 +18,9 @@ use rust_starting_template::{
         user::{
             handlers::fetch_users_endpoint::fetch_users_endpoint,
             queries::{fetch_users::fetch_users, fetch_users_cursor::fetch_users_cursor},
+            user_types::FetchUsersRequest,
         },
+        validation::validation_types::ValidatedJson,
     },
     state::AppState,
 };
@@ -69,7 +71,7 @@ fn reports_invalid_pagination_fields() {
         let Err(AppError::Validation(errors)) = calculate_offset_pagination(page, page_size) else {
             panic!("expected a validation error for page {page} and page size {page_size}");
         };
-        let actual_fields: Vec<_> = errors.iter().map(|error| error.field).collect();
+        let actual_fields: Vec<_> = errors.iter().map(|error| error.field.as_str()).collect();
         assert_eq!(actual_fields, expected_fields);
     }
 }
@@ -115,6 +117,24 @@ async fn fetch_users_cursor_caps_the_total_at_100() {
         let (_, _, total) = fetch_users_cursor(&db, None).await.unwrap();
         assert_eq!(total, expected_total, "{user_count} users");
     }
+}
+
+#[tokio::test]
+async fn validated_json_rejects_an_invalid_page_before_the_handler_runs() {
+    let app = Router::new().route(
+        "/admin/users",
+        post(|_: ValidatedJson<FetchUsersRequest>| async { StatusCode::NO_CONTENT }),
+    );
+    let request = Request::post("/admin/users")
+        .header("content-type", "application/json")
+        .body(Body::from(r#"{"page":0}"#))
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+    let error: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(error["error"]["code"], "validation");
+    assert_eq!(error["error"]["fields"][0]["field"], "page");
 }
 
 #[tokio::test]

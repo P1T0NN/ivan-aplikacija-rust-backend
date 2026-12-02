@@ -14,13 +14,14 @@ use crate::{
             queries::fetch_users::fetch_users,
             user_types::{FetchUsersRequest, FetchUsersResponse},
         },
+        validation::validation_types::ValidatedJson,
     },
     state::AppState,
 };
 
 pub async fn fetch_users_endpoint(
     State(state): State<AppState>,
-    Json(payload): Json<FetchUsersRequest>,
+    ValidatedJson(payload): ValidatedJson<FetchUsersRequest>,
 ) -> AppResult<Json<FetchUsersResponse>> {
     let page_size = PAGINATION_CONFIG.max_page_size;
     

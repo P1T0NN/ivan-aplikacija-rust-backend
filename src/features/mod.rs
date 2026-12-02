@@ -10,3 +10,4 @@ pub mod health;
 pub mod pagination;
 pub mod user;
 pub mod uploads;
+pub mod validation;

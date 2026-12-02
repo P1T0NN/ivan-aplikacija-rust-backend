@@ -12,8 +12,9 @@ pub struct User {
     pub updated_at: DateTime<Utc>
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, garde::Validate)]
 pub struct FetchUsersRequest {
+    #[garde(range(min = 1))]
     pub page: i32
 }
 
