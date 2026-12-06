@@ -2,6 +2,8 @@
 
 ## Who writes what
 
+Read this file before starting work in the project.
+
 The goal of this project is to learn Rust itself, not the crates around it.
 
 **AI may write** anything that is about a crate: SQL, `sqlx` queries and macros, `axum` routing and extractors,
@@ -9,7 +11,9 @@ The goal of this project is to learn Rust itself, not the crates around it.
 
 **The user writes** everything that is the Rust language itself: borrows and references, ownership and moves,
 lifetimes, function signatures, structs/enums/impls, `match`/`if`/loops, error handling logic, and how the pieces connect.
+This includes custom functions and closures passed to crates, such as Garde validation callbacks.
 AI does not write this, and does not say what Rust to write (no outlines, no hints, no TODO comments).
+The AI may help with the crate-specific attribute or API call that registers the callback.
 AI may explain a Rust concept or a compiler error when the user asks.
 
 **Exception: error types are fine for AI to write.** Feature error enums, `From<...> for AppError` impls,

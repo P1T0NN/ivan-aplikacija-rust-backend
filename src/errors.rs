@@ -93,17 +93,6 @@ impl FieldError {
     }
 }
 
-impl From<garde::Report> for AppError {
-    fn from(report: garde::Report) -> Self {
-        Self::Validation(
-            report
-                .iter()
-                .map(|(path, error)| FieldError::new(path.to_string(), error.message()))
-                .collect(),
-        )
-    }
-}
-
 impl AppError {
     /// Wrap any unexpected error: `.map_err(AppError::internal)?`
     pub fn internal(e: impl Into<BoxError>) -> Self {
