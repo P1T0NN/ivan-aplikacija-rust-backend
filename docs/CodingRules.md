@@ -13,6 +13,7 @@
   - sqlx-cli needs the path: `sqlx migrate add --source src/database/migrations <name>` (same `--source` for `run`/`revert`).
 - Exception: `src/utils/` holds small general helpers that belong to no feature and are used by several, one function per file
   (`crate::utils::snake_to_camel_case::snake_to_camel_case`). A helper used by only one feature stays in that feature's `utils/` folder.
+  Time zones have a folder there, `src/utils/time_zones/`, with their config (the default).
 
 ## Endpoints and logic
 

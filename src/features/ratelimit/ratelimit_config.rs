@@ -83,6 +83,20 @@ pub const UPDATE_TEAM: RateLimitRule = RateLimitRule {
     cost: 1
 };
 
+pub const UPDATE_LEADERBOARD: RateLimitRule = RateLimitRule {
+    name: "update-leaderboard",
+    capacity: 100,
+    window: 60,
+    cost: 1
+};
+
+pub const MARK_MY_AWARDS_SEEN: RateLimitRule = RateLimitRule {
+    name: "mark-my-awards-seen",
+    capacity: 100,
+    window: 60,
+    cost: 1
+};
+
 pub const LEAVE_TEAM: RateLimitRule = RateLimitRule {
     name: "leave-team",
     capacity: 100,

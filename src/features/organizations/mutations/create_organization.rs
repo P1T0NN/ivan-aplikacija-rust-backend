@@ -1,3 +1,4 @@
+use chrono_tz::Tz;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -7,7 +8,8 @@ pub async fn create_organization(
     db: &PgPool,
     user_id: UserId,
     organization_name: String,
-    currency: OrganizationCurrency
+    currency: OrganizationCurrency,
+    time_zone: Tz
 ) -> Result<(), OrganizationError> {
     let now = clock_now();
 
@@ -15,15 +17,20 @@ pub async fn create_organization(
     let organization_slug = get_organization_slug(&organization_name);
     let owner_role_id = Uuid::now_v7();
     let member_role_id = Uuid::now_v7();
+    let leaderboard_id = Uuid::now_v7();
 
-    // Creates the organization, its two starting roles, and makes the user its owner, in one statement:
-    // 1. inserts one row into "organization" with the given id, name, slug, currency and createdAt,
+    // Creates the organization, its two starting roles and its leaderboard, and makes the user its owner, in one statement:
+    // 1. inserts one row into "organization" with the given id, name, slug, currency, time zone and createdAt,
     // 2. inserts the 'Owner' role (isOwner: every permission, so it gets no permission rows),
     // 3. inserts the 'Member' role (isDefault: the role everyone who joins later gets). It starts with no permissions;
     //    the owner can add some later,
-    // 4. inserts one row into "organizationMember" linking the user to the organization with the 'Owner' role.
+    // 4. inserts one row into "leaderboard" without a team: the one that ranks the organization's teams. It is named
+    //    after the organization (cut to 50 characters, the longest name a leaderboard can have), ranks by money and has
+    //    no prizes; the owner can change that later,
+    // 5. inserts one row into "organizationMember" linking the user to the organization with the 'Owner' role.
     // `$8::"organizationCurrency"` and `as OrganizationCurrency` tell Postgres and sqlx the value is the currency enum.
-    // All rows share the same createdAt. Step 3 runs even though nothing reads its result:
+    // `time_zone` is a chrono-tz `Tz`, and `.name()` gives the text that is saved, like "Europe/Belgrade".
+    // All rows share the same createdAt. Steps 3 and 4 run even though nothing reads their result:
     // Postgres always runs INSERTs inside WITH.
     // One statement is all-or-nothing: if any insert fails, no row is saved.
     // Returns nothing but the number of rows inserted into "organizationMember" (1).
@@ -32,9 +39,9 @@ pub async fn create_organization(
     let insert_organization = sqlx::query!(
         r#"
         WITH "newOrganization" AS (
-            INSERT INTO "organization" ("id", "name", "slug", "createdAt", "currency")
-            VALUES ($1, $2, $3, $5, $8::"organizationCurrency")
-            RETURNING "id", "createdAt"
+            INSERT INTO "organization" ("id", "name", "slug", "createdAt", "currency", "timeZone")
+            VALUES ($1, $2, $3, $5, $8::"organizationCurrency", $9)
+            RETURNING "id", "name", "createdAt"
         ),
         "ownerRole" AS (
             INSERT INTO "organizationRole" ("id", "organizationId", "name", "isOwner", "createdAt")
@@ -45,6 +52,10 @@ pub async fn create_organization(
             INSERT INTO "organizationRole" ("id", "organizationId", "name", "isDefault", "createdAt")
             SELECT $7, "id", 'Member', TRUE, "createdAt" FROM "newOrganization"
             RETURNING "id"
+        ),
+        "newLeaderboard" AS (
+            INSERT INTO "leaderboard" ("id", "organizationId", "name", "metric", "createdAt")
+            SELECT $10, "id", rtrim(left("name", 50)), 'money', "createdAt" FROM "newOrganization"
         )
         INSERT INTO "organizationMember" ("organizationId", "userId", "roleId", "createdAt")
         SELECT "organizationId", $4, "id", "createdAt" FROM "ownerRole"
@@ -56,7 +67,9 @@ pub async fn create_organization(
         now,
         owner_role_id,
         member_role_id,
-        currency as OrganizationCurrency
+        currency as OrganizationCurrency,
+        time_zone.name(),
+        leaderboard_id
     )
     .execute(db)
     .await;

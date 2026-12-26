@@ -5,6 +5,7 @@ use tokio::time::sleep;
 
 use crate::features::{
     jobs::mutations::delete_successful_jobs::delete_successful_jobs,
+    leaderboards::mutations::award_leaderboard_prizes::award_leaderboard_prizes,
     organizations::mutations::delete_expired_archived_organizations::delete_expired_archived_organizations,
     ratelimit::mutations::delete_expired_ratelimit_buckets::delete_expired_ratelimit_buckets,
 };
@@ -28,6 +29,18 @@ pub fn spawn_crons(db: &PgPool) {
                 eprintln!("Archived organization cleanup failed: {error}");
             }
             sleep(Duration::from_secs(24 * 60 * 60)).await;
+        }
+    });
+
+    // Once an hour: gives out the leaderboard prizes of organizations whose month has just ended. Hourly, because
+    // midnight comes at a different moment in every time zone.
+    let leaderboards_db = db.clone();
+    tokio::spawn(async move {
+        loop {
+            if let Err(error) = award_leaderboard_prizes(&leaderboards_db).await {
+                eprintln!("Leaderboard prizes failed: {error}");
+            }
+            sleep(Duration::from_secs(60 * 60)).await;
         }
     });
 

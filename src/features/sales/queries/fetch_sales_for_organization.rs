@@ -55,7 +55,8 @@ pub async fn fetch_sales_for_organization(
     // Order ($7): each CASE line only counts for its own sort word and is NULL (no effect) for the others.
     // Always last: newest first, then id, so every sale lands on exactly one page and ties never move.
     // ('newest' uses only that last part.)
-    // "can_delete": true if the caller ($8) recorded the sale, or has the delete_member_sales permission ($9).
+    // "can_delete": true if the caller ($8) recorded the sale, or has the delete_member_sales permission ($9),
+    // but always false if the prize for the sale's month was already given out ("saleMonthIsAwarded", see delete_sale).
     // COALESCE makes it FALSE instead of NULL when the seller deleted their account.
     // LIMIT $2 OFFSET $3: skips `offset` sales and returns at most `limit` (from calculate_offset_pagination).
     // Returns one OrganizationSaleListItem per sale on this page, or an empty Vec past the last page or if none match.
@@ -76,7 +77,8 @@ pub async fn fetch_sales_for_organization(
             "team"."name" AS "team_name?",
             "sale"."fields" AS "fields!: Json<Vec<SaleFieldAnswer>>",
             "sale"."createdAt" AS "created_at!",
-            (COALESCE("sale"."userId" = $8, FALSE) OR $9) AS "can_delete!"
+            (COALESCE("sale"."userId" = $8, FALSE) OR $9)
+                AND NOT "saleMonthIsAwarded"("sale"."teamId", "sale"."createdAt") AS "can_delete!"
         FROM "sale"
         LEFT JOIN "user" ON "user"."id" = "sale"."userId"
         LEFT JOIN "team" ON "team"."id" = "sale"."teamId"

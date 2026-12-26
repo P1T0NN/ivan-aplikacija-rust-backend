@@ -17,3 +17,4 @@ pub mod translations;
 pub mod organizations;
 pub mod teams;
 pub mod sales;
+pub mod leaderboards;

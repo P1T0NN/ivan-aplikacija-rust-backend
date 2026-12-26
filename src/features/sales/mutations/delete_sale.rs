@@ -18,7 +18,9 @@ use crate::features::{
 // (the owner always has it). The sales lists say the same on each sale as `can_delete`.
 // Organization(NotAMember) if the caller is not in the organization (or it is archived),
 // SaleNotFound if the sale is not one of this organization's,
-// Organization(InsufficientRole) if someone else recorded it and the caller lacks the permission.
+// Organization(InsufficientRole) if someone else recorded it and the caller lacks the permission,
+// MonthAwarded if it counted for a month whose leaderboard prize was already given out: nobody may delete it then,
+// because the ranking of that month already has its winners.
 pub async fn delete_sale(
     db: &PgPool,
     background_queue: BackgroundQueue,
@@ -30,13 +32,17 @@ pub async fn delete_sale(
     let caller_membership = check_organization_membership(db, caller_id, organization_id).await?;
 
     // 2. The sale must be the caller's own, or they need the permission.
-    // Reads who recorded one sale of this organization. Changes nothing.
-    // Returns Some({ seller_id }) if the sale exists here, None if not. `seller_id` is None if that account was deleted.
+    // Reads who recorded one sale of this organization, and if the prize for its month was already given out (the
+    // database function "saleMonthIsAwarded"). Changes nothing.
+    // Returns Some({ seller_id, is_month_awarded }) if the sale exists here, None if not. `seller_id` is None if that account was deleted.
     // Err(sqlx::Error) if the database call fails.
     // `: UserId` decodes the text id into the UserId wrapper.
     let sale = sqlx::query!(
         r#"
-        SELECT "userId" AS "seller_id: UserId" FROM "sale"
+        SELECT
+            "userId" AS "seller_id: UserId",
+            "saleMonthIsAwarded"("teamId", "createdAt") AS "is_month_awarded!"
+        FROM "sale"
         WHERE "id" = $1 AND "organizationId" = $2
         "#,
         sale_id,
@@ -56,7 +62,12 @@ pub async fn delete_sale(
         return Err(OrganizationError::InsufficientRole.into());
     }
 
-    // 3. Delete the sale.
+    // 3. The prize for the sale's month must not be given out yet.
+    if sale.is_month_awarded {
+        return Err(SaleError::MonthAwarded);
+    }
+
+    // 4. Delete the sale.
     // Deletes one row of "sale". Returns how many rows were deleted: 1, or 0 if someone else deleted it after step 2.
     // Err(sqlx::Error) if the database call fails.
     let delete = sqlx::query!(
@@ -74,7 +85,7 @@ pub async fn delete_sale(
         return Err(SaleError::SaleNotFound);
     }
 
-    // 4. Record who deleted the sale, on the background queue (best effort, see AuditLogsSystemDesign.md).
+    // 5. Record who deleted the sale, on the background queue (best effort, see AuditLogsSystemDesign.md).
     let audit_task = record_audit_event(
         db,
         caller_id.clone(),

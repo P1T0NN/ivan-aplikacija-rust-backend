@@ -15,7 +15,8 @@ use crate::{
 
 // GET /organizations/{organization_id}, logged-in users only (see organizations_routes.rs).
 // Reads one organization and the caller's role and permissions in it; the rules live in the fetch_organization query.
-// Answers 200 OK with { "id", "name", "slug", "currency", "createdAt", "roleId", "roleName", "isOwner", "permissions" }.
+// Answers 200 OK with { "id", "name", "slug", "currency", "timeZone", "createdAt", "roleId", "roleName", "isOwner",
+// "permissions" }.
 // 404 "organization" if the caller is not a member, or it doesn't exist or is deleted.
 // AppPath turns a malformed id into our JSON 400. No body, no rate limit (a read, like the other GET endpoints).
 pub async fn fetch_organization_endpoint(

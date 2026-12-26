@@ -143,3 +143,39 @@ Any member of the organization can record their own sales. Tables: `"sale"` and 
 - [x] What was sold on each day, for a chart: `GET /organizations/{organization_id}/sales/daily-totals?from=...&to=...&timeZone=Europe/Belgrade`, optional `userId`. Your own always, everyone's or another member's with `view_member_sales`. Only days that have sales; the app fills in the others with 0.
 - [x] New permission value `'delete_member_sales'` (Rust: `OrganizationPermission::DeleteMemberSales`): delete other members' sales. No role has it by default.
 - [x] Delete a sale: `DELETE /organizations/{organization_id}/sales/{sale_id}`, your own always, another member's with `delete_member_sales`. Every sale in the three lists says it as `canDelete`. Records a `sale.deleted` audit event.
+
+## Leaderboards (decided 2026-12-26)
+
+A monthly ranking of one team's members, by the sales recorded for that team. Everyone in the team competes.
+Every team has exactly one leaderboard, created together with the team. It has no lead of its own: the team's lead and the organization's owner run it.
+It has one ranking, by money or by number of sales (`metric`), and its prize goes by the same one.
+One thing at a time: finish one item before starting the next.
+
+- [x] Tables: `"leaderboard"`, `"leaderboardAward"` (who won which prize) and `"organizationMonthClose"` (months whose prizes were already given out). Migrations `create_leaderboards` and `one_leaderboard_per_team`.
+- [x] Folder structure: `src/features/leaderboards/`. Every file is still empty, except the `mod.rs` files.
+- [x] Creating a team also creates its leaderboard, named after the team, by money (`create_team`).
+- [x] **An organization's time zone.** It decides when a month starts and ends, the same for every member. Set when creating the organization, and can't be changed later (that would shift past months' rankings).
+  - [x] Migration `add_organization_time_zone`: `"organization"."timeZone"`, a name like `Europe/Belgrade`.
+  - [x] Config in `src/utils/time_zones/time_zones_config.rs`: `DEFAULT_TIME_ZONE` (America/New_York, also the default in the database). The short list to pick from is only in the app.
+  - [x] `POST /organizations` takes `timeZone` (the default when missing) and refuses one that doesn't exist.
+  - [x] `GET /organizations/{organization_id}` returns `timeZone`.
+  - [x] App: a time zone select when creating an organization, next to the name and the currency.
+- [x] See a leaderboard: one month's ranking by its `metric` (`fetch_team_leaderboard`), `GET /organizations/{organization_id}/teams/{team_id}/leaderboard?page=1`, optional `month`.
+  Opened from the "Check Team Leaderboard" card on the team's page, so there is no list of leaderboards.
+  Who can see it (decided 2026-12-26): anyone in the team, anyone with `view_all_teams`, and the organization's owner. The same people who can see the team.
+  - [x] The types, the errors, and the SQL in `get_team_leaderboard` and `get_leaderboard_standings`.
+  - [x] `fetch_team_leaderboard`, the endpoint and the route.
+- [x] Edit a leaderboard: `PATCH /organizations/{organization_id}/teams/{team_id}/leaderboard` with optional `name`, `metric` and `rewards`, the team's lead or the owner (`update_leaderboard`). The edit form is filled from the GET above, which says who can edit as `canEditLeaderboard`.
+  Only first place can get a prize (decided 2026-12-26). To also offer 2nd and 3rd: `LEADERBOARD_REWARD_PLACES` in `leaderboards_config.rs`.
+- [x] Give out the prizes when a month ends in the organization's time zone (`award_leaderboard_prizes`, run every hour by a cron in `crons.rs`).
+  If members tie for first place, they all win the prize (decided 2026-12-26). Nobody wins without a sale.
+- [x] Show winners the prizes they haven't seen yet, once: `GET /me/leaderboard-awards/unseen` (`fetch_my_unseen_awards`), then `POST /me/leaderboard-awards/seen` with `{ "awardIds": [...] }` (`mark_my_awards_seen`).
+  - [ ] App: the "you won" message.
+- [x] Show who won in past months: `winners` in `GET .../leaderboard?month=...`.
+- [x] Protect finished months: a sale can't be deleted once its team's prize for that month was given out (409, and `canDelete` is false). The rule is the database function `"saleMonthIsAwarded"`.
+- [x] **The organization's leaderboard** (decided 2026-12-26): ranks the organization's teams against each other. The prize goes to the lead of the winning team. Migration `create_organization_leaderboards`.
+  It is a row of `"leaderboard"` without a team, one per organization, created together with it (`create_organization`).
+  - [x] See it: `GET /organizations/{organization_id}/leaderboard?page=1`, optional `month`. Every member can. All sales recorded for a team count. `canOpen` on each team says if the caller may open it.
+  - [x] Edit it: `PATCH /organizations/{organization_id}/leaderboard`, only the owner.
+  - [x] Give out its prize: the same cron as for the teams (`award_leaderboard_prizes`). Teams tied for first all win.
+  - [ ] App: the page, its edit form, and `teamName` in the "you won" message.

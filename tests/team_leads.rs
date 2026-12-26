@@ -194,6 +194,24 @@ async fn owner_creates_a_team_and_becomes_creator_lead_and_member() {
 
     let taken = create_team(&db, &owner, ORGANIZATION, "sales".into(), None).await;
     assert!(matches!(taken, Err(TeamError::NameTaken)), "{taken:?}");
+
+    // Reads every leaderboard from the temporary table. Changes nothing. Only the created team has one:
+    // the refused team must not leave a leaderboard behind.
+    let leaderboards = sqlx::query!(
+        r#"
+        SELECT "teamId" AS "team_id!", "organizationId" AS "organization_id", "name",
+            "metric"::text AS "metric!"
+        FROM "leaderboard"
+        "#
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(leaderboards.len(), 1);
+    assert_eq!(leaderboards[0].team_id, team_id);
+    assert_eq!(leaderboards[0].organization_id, ORGANIZATION);
+    assert_eq!(leaderboards[0].name, "Sales");
+    assert_eq!(leaderboards[0].metric, "money");
 }
 
 #[tokio::test]
@@ -747,6 +765,7 @@ async fn team_test_pool() -> PgPool {
                     CREATE TEMP TABLE "organizationMember" (LIKE public."organizationMember" INCLUDING ALL);
                     CREATE TEMP TABLE "team" (LIKE public."team" INCLUDING ALL);
                     CREATE TEMP TABLE "teamMember" (LIKE public."teamMember" INCLUDING ALL);
+                    CREATE TEMP TABLE "leaderboard" (LIKE public."leaderboard" INCLUDING ALL);
                     CREATE TEMP TABLE "accountDeletionCode" (LIKE public."accountDeletionCode" INCLUDING ALL);
 
                     -- LIKE gives copied indexes new names. TeamError finds its variants by the real names, so this puts them back.

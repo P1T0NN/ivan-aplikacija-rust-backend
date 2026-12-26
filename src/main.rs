@@ -5,6 +5,7 @@ use axum::{
 use rust_starting_template::features::{
     auth::{auth_middleware::require_rust_api_secret, auth_types::JwksCache},
     health::readiness::readiness,
+    leaderboards::leaderboards_routes::leaderboards_routes,
     organizations::organizations_routes::organizations_routes,
     resend::{handlers::send_sign_in_code_email_endpoint::send_sign_in_code_email_endpoint, resend::resend_init},
     uploads::{r2_storage::R2Storage, upload_routes::upload_routes},
@@ -88,6 +89,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .merge(organizations_routes(&state))
         .merge(teams_routes(&state))
         .merge(sales_routes(&state))
+        .merge(leaderboards_routes(&state))
         .merge(user_routes(&state))
         .with_state(state);
 

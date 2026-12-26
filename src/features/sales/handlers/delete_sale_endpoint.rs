@@ -16,7 +16,8 @@ use crate::{
 // Deletes a sale for good; the rules live in the delete_sale mutation. Answers 204 No Content.
 // Everyone may delete their own; another member's needs the delete_member_sales permission (the owner always has it).
 // 404 "organization" if the caller is not a member of it, 404 "sale" if the sale is not one of this organization's,
-// 403 if someone else recorded it and the caller lacks the permission. No body.
+// 403 if someone else recorded it and the caller lacks the permission,
+// 409 if the leaderboard prize for the sale's month was already given out. No body.
 pub async fn delete_sale_endpoint(
     State(state): State<AppState>,
     Extension(caller): Extension<AuthenticatedUser>,

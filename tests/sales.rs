@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use rust_starting_template::errors::AppError;
 use rust_starting_template::state::AppState;
+use rust_starting_template::utils::time_zones::time_zones_config::DEFAULT_TIME_ZONE;
 use rust_starting_template::features::{
     auth::auth_types::JwksCache,
     background_queue::background_queue_types::BackgroundQueue,
@@ -839,16 +840,64 @@ fn sales_permissions_have_the_json_names_the_app_uses() {
 }
 
 #[tokio::test]
-async fn organization_is_created_with_the_picked_currency() {
+async fn organization_is_created_with_the_picked_currency_and_time_zone() {
     let db = sales_test_pool().await;
     let outsider = UserId("outsider".into());
 
-    create_organization(&db, outsider.clone(), "Euro shop".into(), OrganizationCurrency::Eur).await.unwrap();
+    create_organization(&db, outsider.clone(), "Euro shop with a name that is longer than 50 letters".into(), OrganizationCurrency::Eur, chrono_tz::Europe::Paris)
+        .await
+        .unwrap();
 
     let organizations = fetch_my_sale_organizations(&db, &outsider).await.unwrap();
     assert_eq!(organizations.len(), 1);
     let organization = fetch_organization(&db, &outsider, organizations[0].id).await.unwrap();
     assert_eq!(organization.currency, OrganizationCurrency::Eur);
+    assert_eq!(organization.time_zone, "Europe/Paris");
+
+    // Reads the new organization's leaderboards from the temporary table. Changes nothing.
+    // It has one, without a team, and its name is cut to the 50 characters a leaderboard's name can have.
+    let leaderboards = sqlx::query!(
+        r#"SELECT "teamId" AS "team_id", "name" FROM "leaderboard" WHERE "organizationId" = $1"#,
+        organization.id
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert_eq!(leaderboards.len(), 1);
+    assert_eq!(leaderboards[0].team_id, None);
+    assert_eq!(leaderboards[0].name, "Euro shop with a name that is longer than 50 lette");
+}
+
+#[test]
+fn time_zone_is_optional_but_must_exist() {
+    let request: CreateOrganizationRequest = serde_json::from_value(json!({ "name": "Shop" })).unwrap();
+    assert_eq!(request.time_zone, None);
+    let request: CreateOrganizationRequest =
+        serde_json::from_value(json!({ "name": "Shop", "timeZone": "America/Argentina/Buenos_Aires" })).unwrap();
+    assert_eq!(request.time_zone, Some(chrono_tz::America::Argentina::Buenos_Aires));
+    for wrong in ["Europe/Nowhere", "+01:00", ""] {
+        let request = serde_json::from_value::<CreateOrganizationRequest>(json!({ "name": "Shop", "timeZone": wrong }));
+        assert!(request.is_err(), "{wrong}");
+    }
+}
+
+#[tokio::test]
+async fn rust_and_the_database_have_the_same_default_time_zone() {
+    let db = sales_test_pool().await;
+
+    // Reads the default of "organization"."timeZone" in the real table. Changes nothing.
+    // Returns it as SQL text: 'America/New_York'::text.
+    let database_default = sqlx::query_scalar!(
+        r#"
+        SELECT column_default AS "column_default!"
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'organization' AND column_name = 'timeZone'
+        "#
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(database_default, format!("'{}'::text", DEFAULT_TIME_ZONE.name()));
 }
 
 #[test]
@@ -1038,6 +1087,8 @@ async fn sales_test_pool() -> PgPool {
                     CREATE TEMP TABLE "teamMember" (LIKE public."teamMember" INCLUDING ALL);
                     CREATE TEMP TABLE "sale" (LIKE public."sale" INCLUDING ALL);
                     CREATE TEMP TABLE "saleField" (LIKE public."saleField" INCLUDING ALL);
+                    CREATE TEMP TABLE "leaderboard" (LIKE public."leaderboard" INCLUDING ALL);
+                    CREATE TEMP TABLE "leaderboardAward" (LIKE public."leaderboardAward" INCLUDING ALL);
 
                     -- LIKE gives copied indexes new names. SaleError finds FieldNameTaken by the real name, so this puts it back.
                     ALTER INDEX pg_temp."saleField_organizationId_lower_idx" RENAME TO "saleFieldNameKey";

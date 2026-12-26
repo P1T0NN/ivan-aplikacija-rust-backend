@@ -23,8 +23,8 @@ pub async fn fetch_organization(
 
     // 2. Read the organization and the name of the caller's role.
     // Reads the organization with this id (by its primary key) and the caller's role (by its primary key). Changes nothing.
-    // Returns Some({ id, name, slug, currency, created_at, role_name }) if found, None if the organization was archived or
-    // deleted between step 1 and now. Err(sqlx::Error) if the database call fails.
+    // Returns Some({ id, name, slug, currency, time_zone, created_at, role_name }) if found, None if the organization was
+    // archived or deleted between step 1 and now. Err(sqlx::Error) if the database call fails.
     let organization = sqlx::query!(
         r#"
         SELECT
@@ -32,6 +32,7 @@ pub async fn fetch_organization(
             "organization"."name",
             "organization"."slug",
             "organization"."currency" AS "currency: OrganizationCurrency",
+            "organization"."timeZone" AS "time_zone",
             "organization"."createdAt" AS "created_at",
             "organizationRole"."name" AS "role_name"
         FROM "organization"
@@ -55,6 +56,7 @@ pub async fn fetch_organization(
         name: organization.name,
         slug: organization.slug,
         currency: organization.currency,
+        time_zone: organization.time_zone,
         created_at: organization.created_at,
         role_id: membership.role_id,
         role_name: organization.role_name,

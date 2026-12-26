@@ -44,6 +44,9 @@ pub enum SaleError {
     /// No sale with this id in this organization.
     #[error("sale not found")]
     SaleNotFound,
+    /// The sale counted for a month whose leaderboard prize was already given out, so it can't be deleted anymore.
+    #[error("the prize for this month was already given out, so its sales can't be deleted")]
+    MonthAwarded,
     /// No custom field with this id in this organization.
     #[error("sale field not found")]
     FieldNotFound,
@@ -109,7 +112,10 @@ impl From<SaleError> for AppError {
             SaleError::SaleNotFound => Self::NotFound("sale"),
             SaleError::FieldNotFound => Self::NotFound("sale field"),
             SaleError::InvalidFieldName => Self::Validation(vec![FieldError::new("name", error.to_string())]),
-            SaleError::FieldNameTaken | SaleError::TooManyFields | SaleError::FieldsChanged => {
+            SaleError::FieldNameTaken
+            | SaleError::TooManyFields
+            | SaleError::FieldsChanged
+            | SaleError::MonthAwarded => {
                 Self::Conflict(error.to_string())
             }
             // OrganizationError and TeamError already know their HTTP answers.

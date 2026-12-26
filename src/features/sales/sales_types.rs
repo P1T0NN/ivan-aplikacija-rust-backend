@@ -149,7 +149,8 @@ pub struct FetchMySaleOrganizationsResponse {
 // `amount` is in the smallest unit of the organization's currency (1250 is 12.50).
 // `team_id` and `team_name` are both null if the seller was in no team, or the team was deleted later.
 // `fields`: the answers to the custom fields, as they were saved with the sale. Blank ones are not in the list.
-// `can_delete`: true if the caller may delete this sale: they recorded it, or they have delete_member_sales
+// `can_delete`: false if the prize for the sale's month was already given out. Otherwise
+// true if the caller may delete this sale: they recorded it, or they have delete_member_sales
 // (the same rule as delete_sale).
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

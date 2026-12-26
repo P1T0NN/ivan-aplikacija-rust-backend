@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use garde::Validate;
@@ -342,6 +343,8 @@ pub struct OrganizationDetails {
     pub name: String,
     pub slug: String,
     pub currency: OrganizationCurrency,
+    // The name of the time zone its months follow, like "Europe/Belgrade".
+    pub time_zone: String,
     pub created_at: DateTime<Utc>,
     pub role_id: Uuid,
     pub role_name: String,
@@ -411,6 +414,8 @@ pub struct UpdateOrganizationMemberRoleRequest {
 // `chars` counts characters like Postgres char_length; without it garde counts bytes, so "Čačak" would be 7, not 5.
 // custom(validate_slug): letters, digits, spaces and hyphens, at least one letter or digit (rules in validate_slug.rs).
 // `currency`: "USD" or "EUR", USD when missing. serde already limits it to these, so garde has nothing left to check.
+// `time_zone`: the time zone the organization's months follow, like "Europe/Belgrade". None when missing or null, which
+// means DEFAULT_TIME_ZONE. chrono-tz's `Tz` only accepts names that exist, so any other text is refused by serde.
 #[derive(Deserialize, Validate)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateOrganizationRequest {
@@ -418,7 +423,9 @@ pub struct CreateOrganizationRequest {
     pub name: String,
     #[garde(skip)]
     #[serde(default)]
-    pub currency: OrganizationCurrency
+    pub currency: OrganizationCurrency,
+    #[garde(skip)]
+    pub time_zone: Option<Tz>
 }
 
 // The JSON body of PATCH /organizations/{organization_id}: { "name": "..." }. Only the name can change; the slug never does.
