@@ -1,39 +1,57 @@
 use axum::http::HeaderMap;
+use jsonwebtoken::{Algorithm, Validation, decode, decode_header};
 
 use crate::{
-    clock::clock_utils::clock_now,
     features::auth::{
-        auth_errors::AuthError, auth_types::AuthenticatedUser,
-        helpers::verified_session_token::verified_session_token,
+        auth_errors::AuthError,
+        auth_types::{AuthenticatedUser, BetterAuthJwtClaims},
+        helpers::{bearer_token::bearer_token, find_jwt_decoding_key::find_jwt_decoding_key},
     },
+    features::user::user_types::UserId,
     state::AppState,
 };
 
-/// Returns the user and current role for a valid, unexpired Better Auth session.
+/// Returns the user and role from a valid Better Auth JWT in `Authorization: Bearer <token>`.
+/// The token is checked offline, without the database: its EdDSA signature against Better Auth's public keys,
+/// that it has not expired ("exp"), and that "iss" and "aud" both equal BETTER_AUTH_URL.
+/// Ok(None) for a missing, malformed, expired or wrongly signed token (not logged in).
+/// JwksFetch only if Better Auth's keys are needed and can't be fetched.
+/// SYSTEM DESIGN: a sign-out, ban or role change reaches Rust only when the token expires (the frontend keeps
+/// its lifetime short, RUST_API_JWT_LIFETIME_SECONDS). See the jwt plugin in the frontend's auth.ts.
 pub async fn get_session_user(
     headers: &HeaderMap,
     state: &AppState,
 ) -> Result<Option<AuthenticatedUser>, AuthError> {
-    let token = match verified_session_token(headers, &state.better_auth_secret)? {
-        Some(token) => token,
-        None => return Ok(None),
+    let Some(token) = bearer_token(headers) else {
+        return Ok(None);
     };
 
-    // Reads the user ID and current role for an unexpired session, or returns no row if the session or user is missing.
-    // shortcut: JSON keeps the role optional on schemas awaiting the Better Auth Admin plugin migration.
-    let user = sqlx::query_as!(
-        AuthenticatedUser,
-        r#"
-        SELECT u."id" AS "user_id!", to_jsonb(u)->>'role' AS "role?"
-        FROM "session" AS s
-        JOIN "user" AS u ON u."id" = s."user_id"
-        WHERE s."token" = $1 AND s."expires_at" > $2
-        "#,
-        token.as_str(),
-        clock_now().naive_utc()
-    )
-    .fetch_optional(&state.db)
-    .await?;
+    // The header says which key signed the token ("kid"). Reading it does not trust the token yet.
+    let Ok(header) = decode_header(token) else {
+        return Ok(None);
+    };
 
-    Ok(user)
+    let Some(kid) = header.kid else {
+        return Ok(None);
+    };
+
+    let Some(decoding_key) = find_jwt_decoding_key(&state.jwks, &kid).await? else {
+        return Ok(None);
+    };
+
+    // Only EdDSA is accepted (a token can't pick a weaker algorithm), "exp" is required and checked
+    // (60 seconds of leeway for clock differences, jsonwebtoken's default), and "iss" and "aud" must match.
+    let mut validation = Validation::new(Algorithm::EdDSA);
+    validation.set_issuer(&[&state.jwks.better_auth_url]);
+    validation.set_audience(&[&state.jwks.better_auth_url]);
+    validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
+
+    let Ok(token_data) = decode::<BetterAuthJwtClaims>(token, &decoding_key, &validation) else {
+        return Ok(None);
+    };
+
+    Ok(Some(AuthenticatedUser {
+        user_id: UserId(token_data.claims.sub),
+        role: token_data.claims.role,
+    }))
 }

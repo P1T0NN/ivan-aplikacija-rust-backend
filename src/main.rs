@@ -3,9 +3,14 @@ use axum::{
     routing::{get, post},
 };
 use rust_starting_template::features::{
+    auth::{auth_middleware::require_rust_api_secret, auth_types::JwksCache},
     health::readiness::readiness,
+    organizations::organizations_routes::organizations_routes,
+    resend::{handlers::send_sign_in_code_email_endpoint::send_sign_in_code_email_endpoint, resend::resend_init},
     uploads::{r2_storage::R2Storage, upload_routes::upload_routes},
-    user::handlers::fetch_users_endpoint::fetch_users_endpoint,
+    sales::sales_routes::sales_routes,
+    teams::teams_routes::teams_routes,
+    user::{handlers::fetch_users_endpoint::fetch_users_endpoint, user_routes::user_routes},
 };
 
 use rust_starting_template::{
@@ -52,11 +57,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let state = AppState {
         db,
-        better_auth_secret: config.better_auth_secret,
+        jwks: JwksCache::new(config.better_auth_url),
         ratelimit_cache,
         background_queue,
         r2: config.r2.map(R2Storage::new),
+        resend: resend_init(&config.resend_api_key),
+        resend_from_email: config.resend_from_email,
+        rust_api_secret: config.rust_api_secret,
     };
+
+    // Server-to-server routes: only callers with RUST_API_SECRET (the Better Auth server) get through.
+    let internal_routes = Router::new()
+        .route("/internal/emails/sign-in-code", post(send_sign_in_code_email_endpoint))
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_rust_api_secret));
 
     // The last layer wraps the earlier one, so authentication runs before the admin check.
     let admin_routes = Router::new()
@@ -70,7 +83,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .route("/", get(|| async { "Hello, world!" }))
         .route("/readyz", get(readiness))
         .merge(admin_routes)
+        .merge(internal_routes)
         .merge(upload_routes(&state))
+        .merge(organizations_routes(&state))
+        .merge(teams_routes(&state))
+        .merge(sales_routes(&state))
+        .merge(user_routes(&state))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", config.port)).await?;

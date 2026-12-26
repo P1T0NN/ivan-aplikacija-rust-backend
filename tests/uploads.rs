@@ -7,8 +7,6 @@ use axum::{
     http::{HeaderMap, Request, StatusCode, header},
     routing::put,
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
-use hmac::{Hmac, KeyInit, Mac};
 use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
 use rust_starting_template::{
     env_config::R2Config,
@@ -20,12 +18,13 @@ use rust_starting_template::{
     },
     state::AppState,
 };
-use sha2::Sha256;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::{net::TcpListener, sync::mpsc};
 use tower::ServiceExt;
 
-const SESSION_SECRET: &str = "upload-test-session-secret";
+mod support;
+
+use support::jwt::{test_jwks_cache, token_for};
 
 #[tokio::test]
 async fn upload_route_validates_input_and_stores_optimized_webp() {
@@ -45,10 +44,13 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
 
     let state = AppState {
         db: session_test_pool().await,
-        better_auth_secret: SESSION_SECRET.into(),
+        jwks: test_jwks_cache(),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(mpsc::channel(1).0), // 1 unused queue slot.
         r2: None,
+        resend: resend_rs::Resend::new("re_test"),
+        resend_from_email: "test@example.test".into(),
+        rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
     };
     let disabled = upload_routes(&state).with_state(state.clone());
     let mut state = state;
@@ -60,10 +62,7 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
     }));
     let app = upload_routes(&state).with_state(state);
 
-    let mut mac = Hmac::<Sha256>::new_from_slice(SESSION_SECRET.as_bytes()).unwrap();
-    mac.update(b"upload-session");
-    let signature = STANDARD.encode(mac.finalize().into_bytes());
-    let cookie = format!("better-auth.session_token=upload-session.{signature}");
+    let authorization = format!("Bearer {}", token_for("upload-user", None));
 
     let anonymous = app
         .clone()
@@ -72,7 +71,7 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
         .unwrap();
     assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
     let unavailable = disabled
-        .oneshot(upload_request(Some(&cookie), &[]))
+        .oneshot(upload_request(Some(&authorization), &[]))
         .await
         .unwrap();
     assert_eq!(unavailable.status(), StatusCode::SERVICE_UNAVAILABLE);
@@ -108,7 +107,7 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
     ] {
         let response = app
             .clone()
-            .oneshot(upload_request(Some(&cookie), fields))
+            .oneshot(upload_request(Some(&authorization), fields))
             .await
             .unwrap();
         assert_eq!(response.status(), status);
@@ -119,7 +118,7 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
     ));
 
     let response = app
-        .oneshot(upload_request(Some(&cookie), &[("image", &png)]))
+        .oneshot(upload_request(Some(&authorization), &[("image", &png)]))
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::CREATED);
@@ -128,7 +127,7 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
         .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&json).unwrap();
     let (key, headers, bytes) = uploaded.try_recv().unwrap();
-    assert_eq!(json["object_key"], key);
+    assert_eq!(json["objectKey"], key);
     assert!(key.ends_with(".webp"));
     assert_eq!(headers[header::CONTENT_TYPE], "image/webp");
     assert!(
@@ -143,7 +142,7 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
     stub_task.abort();
 }
 
-fn upload_request(cookie: Option<&str>, fields: &[(&str, &[u8])]) -> Request<Body> {
+fn upload_request(authorization: Option<&str>, fields: &[(&str, &[u8])]) -> Request<Body> {
     let mut body = Vec::new();
     for (name, bytes) in fields {
         body.extend_from_slice(
@@ -157,8 +156,8 @@ fn upload_request(cookie: Option<&str>, fields: &[(&str, &[u8])]) -> Request<Bod
         header::CONTENT_TYPE,
         "multipart/form-data; boundary=upload-test",
     );
-    if let Some(cookie) = cookie {
-        request = request.header(header::COOKIE, cookie);
+    if let Some(authorization) = authorization {
+        request = request.header(header::AUTHORIZATION, authorization);
     }
     request.body(Body::from(body)).unwrap()
 }
@@ -172,10 +171,10 @@ async fn session_test_pool() -> PgPool {
             // Creates temporary auth tables, inserts an upload session, and returns execution status.
             sqlx::raw_sql(r#"
                 CREATE TEMP TABLE "user" ("id" text PRIMARY KEY);
-                CREATE TEMP TABLE "session" ("token" text PRIMARY KEY, "user_id" text NOT NULL, "expires_at" timestamp NOT NULL);
+                CREATE TEMP TABLE "session" ("token" text PRIMARY KEY, "userId" text NOT NULL, "expiresAt" timestamptz NOT NULL);
                 INSERT INTO pg_temp."user" ("id") VALUES ('upload-user');
-                INSERT INTO pg_temp."session" ("token", "user_id", "expires_at")
-                VALUES ('upload-session', 'upload-user', TIMESTAMP 'infinity');
+                INSERT INTO pg_temp."session" ("token", "userId", "expiresAt")
+                VALUES ('upload-session', 'upload-user', TIMESTAMPTZ 'infinity');
                 "#)
                 .execute(connection)
                 .await?;

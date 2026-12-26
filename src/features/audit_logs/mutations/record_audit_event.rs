@@ -2,13 +2,13 @@ use sqlx::PgPool;
 
 use crate::{
     clock::clock_utils::clock_now,
-    features::background_queue::background_queue_types::BackgroundTask,
+    features::{background_queue::background_queue_types::BackgroundTask, user::user_types::UserId},
 };
 
 // SYSTEM DESIGN: This mutation itself will be in a Background Queue and won't run on its own.
 pub fn record_audit_event(
     db: &PgPool,
-    actor_id: String,
+    actor_id: UserId,
     action: String,
     target_type: String,
     target_id: String,
@@ -34,7 +34,7 @@ pub fn record_audit_event(
             INSERT INTO "auditLogs" ("actorId", "action", "targetType", "targetId", "createdAt")
             VALUES ($1, $2, $3, $4, $5)
             "#,
-            actor_id,
+            actor_id.0,
             action,
             target_type,
             target_id,

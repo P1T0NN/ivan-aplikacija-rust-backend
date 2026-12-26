@@ -1,4 +1,4 @@
-use axum::{Extension, Json, extract::State};
+use axum::{Extension, Json, extract::State, http::StatusCode};
 
 use crate::{
     errors::AppResult, 
@@ -6,7 +6,6 @@ use crate::{
         auth::auth_types::AuthenticatedUser, 
         newsletters::{
             mutations::unsubscribe_to_newsletter::unsubscribe_to_newsletter, 
-            newsletters_result_codes::NEWSLETTER_UNSUBSCRIBED_SUCCESSFULLY, 
             newsletters_types::UnsubscribeToNewsletterRequest
         }, 
         ratelimit::{
@@ -21,8 +20,8 @@ pub async fn unsubscribe_to_newsletter_endpoint(
     State(state): State<AppState>,
     Extension(caller): Extension<AuthenticatedUser>,
     Json(payload): Json<UnsubscribeToNewsletterRequest>
-) -> AppResult<&'static str> {
-    if let Err(error) = consume_ratelimit(&state, Some(caller.user_id), UNSUBSCRIBE_TO_NEWSLETTER).await {
+) -> AppResult<StatusCode> {
+    if let Err(error) = consume_ratelimit(&state, Some(&caller.user_id), UNSUBSCRIBE_TO_NEWSLETTER).await {
         return Err(error.into());
     }
 
@@ -30,5 +29,5 @@ pub async fn unsubscribe_to_newsletter_endpoint(
         return Err(error.into());
     }
 
-    Ok(NEWSLETTER_UNSUBSCRIBED_SUCCESSFULLY)
+    Ok(StatusCode::NO_CONTENT)
 }

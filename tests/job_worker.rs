@@ -55,7 +55,8 @@ async fn worker_resumes_claiming_jobs_after_a_query_error() {
     .await
     .unwrap();
 
-    let completed = time::timeout(Duration::from_secs(5), async {
+    // 30 seconds, because the worker makes several calls to a remote database before the error is saved.
+    let completed = time::timeout(Duration::from_secs(30), async {
         loop {
             // Reads the last error for the test job without changing it.
             let last_error = sqlx::query_scalar!(r#"SELECT "lastError" FROM "job""#)

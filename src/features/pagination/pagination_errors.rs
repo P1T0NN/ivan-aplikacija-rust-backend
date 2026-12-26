@@ -24,7 +24,7 @@ impl From<PaginationError> for AppError {
                 }
                 if invalid_page_size {
                     fields.push(FieldError::new(
-                        "page_size",
+                        "pageSize",
                         format!(
                             "must be between {} and {}",
                             PAGINATION_CONFIG.min_page_size, PAGINATION_CONFIG.max_page_size,

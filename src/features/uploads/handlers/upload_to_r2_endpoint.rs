@@ -20,6 +20,7 @@ use crate::{
 static OPTIMIZER_SLOTS: Semaphore = Semaphore::const_new(UPLOADS_CONFIG.max_concurrent_optimizations);
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UploadResponse {
     pub object_key: String,
 }

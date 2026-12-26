@@ -1,120 +1,126 @@
+mod support;
+
 use axum::{
     Extension, Router,
     body::Body,
     extract::Request,
-    http::{HeaderMap, HeaderValue, StatusCode, header::COOKIE},
+    http::{HeaderMap, HeaderValue, StatusCode, header::AUTHORIZATION},
     middleware::{from_fn, from_fn_with_state},
     routing::get,
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
-use hmac::{Hmac, KeyInit, Mac};
 use rust_starting_template::{
     features::auth::{
         auth_errors::AuthError,
         auth_middleware::{require_admin, require_authenticated},
         auth_types::AuthenticatedUser,
-        helpers::get_session_user_id::get_session_user_id,
+        helpers::{get_session_user::get_session_user, get_session_user_id::get_session_user_id},
     },
     features::background_queue::background_queue_types::BackgroundQueue,
     state::AppState,
 };
-use sha2::Sha256;
+use support::jwt::{TEST_KID, claims_for, now, sign, sign_with_kid, test_jwks_cache, token_for};
 use tower::ServiceExt;
 
-const SECRET: &str = "test-secret-at-least-32-characters-long";
-
-// The pool points at a closed port: any test that reaches the database query gets `AuthError::Db`.
-// That lets us prove which cookies are rejected BEFORE the database, without needing a real one.
+// The pool points at a closed port: nothing in the JWT check touches the database.
 fn state() -> AppState {
     AppState {
         db: sqlx::PgPool::connect_lazy("postgres://localhost:1/none").unwrap(),
-        better_auth_secret: SECRET.to_string(),
+        jwks: test_jwks_cache(),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
         r2: None,
+        resend: resend_rs::Resend::new("re_test"),
+        resend_from_email: "test@example.test".into(),
+        rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
     }
 }
 
-// Builds a cookie exactly like Better Auth: encodeURIComponent(token + "." + base64(HMAC-SHA256(secret, token))).
-fn signed_cookie(token: &str, secret: &str) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
-    mac.update(token.as_bytes());
-    let signature = STANDARD.encode(mac.finalize().into_bytes());
-    let value = format!("{token}.{signature}").replace('+', "%2B").replace('/', "%2F").replace('=', "%3D");
-    format!("theme=dark; better-auth.session_token={value}")
-}
-
-fn headers(cookie: &str) -> HeaderMap {
-    let mut h = HeaderMap::new();
-    h.insert(COOKIE, HeaderValue::from_str(cookie).unwrap());
-    h
+fn bearer(token: &str) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, HeaderValue::from_str(&format!("Bearer {token}")).unwrap());
+    headers
 }
 
 #[tokio::test]
-async fn no_cookie_is_anonymous() {
+async fn no_token_is_anonymous() {
     assert!(matches!(get_session_user_id(&HeaderMap::new(), &state()).await, Ok(None)));
 }
 
 #[tokio::test]
-async fn cookie_signed_with_wrong_secret_is_anonymous() {
-    let h = headers(&signed_cookie("abc123", "some-other-secret"));
-    assert!(matches!(get_session_user_id(&h, &state()).await, Ok(None)));
+async fn malformed_token_is_anonymous() {
+    let headers = bearer("not-a-jwt");
+    assert!(matches!(get_session_user_id(&headers, &state()).await, Ok(None)));
 }
 
 #[tokio::test]
-async fn malformed_cookie_is_anonymous() {
-    let h = headers("better-auth.session_token=no-dot-here");
-    assert!(matches!(get_session_user_id(&h, &state()).await, Ok(None)));
+async fn valid_token_gives_the_user_and_role() {
+    let headers = bearer(&token_for("user-1", Some("admin")));
+    let user = get_session_user(&headers, &state()).await.unwrap().unwrap();
+    assert_eq!(user.user_id.0, "user-1");
+    assert_eq!(user.role.as_deref(), Some("admin"));
 }
 
 #[tokio::test]
-async fn correctly_signed_cookie_reaches_the_database() {
-    // Valid signature → passes every check → runs the query → fails on the closed port.
-    let h = headers(&signed_cookie("abc123", SECRET));
-    assert!(matches!(get_session_user_id(&h, &state()).await, Err(AuthError::Db(_))));
+async fn null_role_becomes_none() {
+    let headers = bearer(&token_for("user-1", None));
+    let user = get_session_user(&headers, &state()).await.unwrap().unwrap();
+    assert_eq!(user.role, None);
 }
 
 #[tokio::test]
-async fn admin_middleware_uses_the_current_role_from_the_session_lookup() {
-    dotenvy::dotenv().ok();
-    let database_url = std::env::var("DATABASE_URL").unwrap();
-    let db = sqlx::postgres::PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&database_url)
-        .await
-        .unwrap();
+async fn expired_token_is_anonymous() {
+    let mut claims = claims_for("user-1", None);
+    // Past jsonwebtoken's 60 seconds of leeway.
+    claims["exp"] = (now() - 120).into();
+    assert!(matches!(get_session_user_id(&bearer(&sign(&claims)), &state()).await, Ok(None)));
+}
 
-    // Shadows the Better Auth tables on this test connection and inserts users and sessions.
-    sqlx::raw_sql(
-        r#"
-        CREATE TEMP TABLE "user" ("id" text PRIMARY KEY, "role" text);
-        CREATE TEMP TABLE "session" (
-            "token" text PRIMARY KEY, "user_id" text NOT NULL, "expires_at" timestamp NOT NULL
-        );
-        INSERT INTO pg_temp."user" ("id", "role") VALUES
-            ('regular-user', 'user'),
-            ('admin-user', 'admin'),
-            ('multi-role-user', 'user,admin'),
-            ('similar-role-user', 'superadmin'),
-            ('no-role-user', NULL);
-        INSERT INTO pg_temp."session" ("token", "user_id", "expires_at")
-            SELECT "id", "id", TIMESTAMP 'infinity' FROM pg_temp."user";
-        INSERT INTO pg_temp."session" ("token", "user_id", "expires_at") VALUES
-            ('expired-session', 'admin-user', TIMESTAMP '-infinity'),
-            ('missing-user', 'missing-user', TIMESTAMP 'infinity');
-        "#,
-    )
-    .execute(&db)
-    .await
-    .unwrap();
+#[tokio::test]
+async fn wrong_issuer_is_anonymous() {
+    let mut claims = claims_for("user-1", None);
+    claims["iss"] = "http://someone-else.test".into();
+    assert!(matches!(get_session_user_id(&bearer(&sign(&claims)), &state()).await, Ok(None)));
+}
 
-    let state = AppState {
-        db: db.clone(),
-        better_auth_secret: SECRET.into(),
-        ratelimit_cache: Default::default(),
-        background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
-        r2: None,
-    };
+#[tokio::test]
+async fn wrong_audience_is_anonymous() {
+    let mut claims = claims_for("user-1", None);
+    claims["aud"] = "http://someone-else.test".into();
+    assert!(matches!(get_session_user_id(&bearer(&sign(&claims)), &state()).await, Ok(None)));
+}
+
+#[tokio::test]
+async fn tampered_token_is_anonymous() {
+    // Swaps in another payload (a different user) but keeps the original signature.
+    let token = token_for("user-1", None);
+    let other = token_for("admin-user", Some("admin"));
+    let parts: Vec<&str> = token.split('.').collect();
+    let other_parts: Vec<&str> = other.split('.').collect();
+    let tampered = format!("{}.{}.{}", parts[0], other_parts[1], parts[2]);
+    assert!(matches!(get_session_user_id(&bearer(&tampered), &state()).await, Ok(None)));
+}
+
+#[tokio::test]
+async fn unknown_key_id_fetches_the_keys_again() {
+    // Fetching is allowed: the cooldown is cleared. The fetch goes to a closed port, so it fails.
+    let state = state();
+    state.jwks.state.write().unwrap().last_fetch_attempt = None;
+    let headers = bearer(&sign_with_kid(&claims_for("user-1", None), "rotated-key"));
+    assert!(matches!(get_session_user_id(&headers, &state).await, Err(AuthError::JwksFetch(_))));
+}
+
+#[tokio::test]
+async fn unknown_key_id_within_the_cooldown_is_anonymous() {
+    // The cache was just filled, so no new fetch is tried: the token simply can't be verified.
+    let headers = bearer(&sign_with_kid(&claims_for("user-1", None), "rotated-key"));
+    assert!(matches!(get_session_user_id(&headers, &state()).await, Ok(None)));
+    // The known key still works.
+    let headers = bearer(&sign_with_kid(&claims_for("user-1", None), TEST_KID));
+    assert!(matches!(get_session_user_id(&headers, &state()).await, Ok(Some(_))));
+}
+
+#[tokio::test]
+async fn admin_middleware_uses_the_role_from_the_token() {
     let app = Router::new()
         .route(
             "/",
@@ -123,35 +129,31 @@ async fn admin_middleware_uses_the_current_role_from_the_session_lookup() {
             }),
         )
         .route_layer(from_fn(require_admin))
-        .route_layer(from_fn_with_state(state, require_authenticated));
+        .route_layer(from_fn_with_state(state(), require_authenticated));
 
-    let request = |token| {
-        let cookie = signed_cookie(token, SECRET)
-            .replace("better-auth.session_token=", "__Secure-better-auth.session_token=");
-        Request::builder()
-            .header(COOKIE, "locale=en")
-            .header(COOKIE, cookie)
-            .body(Body::empty())
-            .unwrap()
+    let request = |authorization: Option<String>| {
+        let mut builder = Request::builder();
+        if let Some(authorization) = authorization {
+            builder = builder.header(AUTHORIZATION, authorization);
+        }
+        builder.body(Body::empty()).unwrap()
     };
-    for (token, status) in [
-        ("regular-user", StatusCode::FORBIDDEN),
-        ("admin-user", StatusCode::NO_CONTENT),
-        ("multi-role-user", StatusCode::NO_CONTENT),
-        ("similar-role-user", StatusCode::FORBIDDEN),
-        ("no-role-user", StatusCode::FORBIDDEN),
-        ("expired-session", StatusCode::UNAUTHORIZED),
-        ("missing-user", StatusCode::UNAUTHORIZED),
+
+    for (role, status) in [
+        (Some("user"), StatusCode::FORBIDDEN),
+        (Some("admin"), StatusCode::NO_CONTENT),
+        (Some("user,admin"), StatusCode::NO_CONTENT),
+        (Some("superadmin"), StatusCode::FORBIDDEN),
+        (None, StatusCode::FORBIDDEN),
     ] {
-        let response = app.clone().oneshot(request(token)).await.unwrap();
-        assert_eq!(response.status(), status, "{token}");
+        let token = token_for("some-user", role);
+        let response = app.clone().oneshot(request(Some(format!("Bearer {token}")))).await.unwrap();
+        assert_eq!(response.status(), status, "{role:?}");
     }
 
-    // Demotes the admin fixture while keeping its session active.
-    sqlx::raw_sql(r#"UPDATE pg_temp."user" SET "role" = 'user' WHERE "id" = 'admin-user'"#)
-        .execute(&db)
-        .await
-        .unwrap();
-    let response = app.oneshot(request("admin-user")).await.unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let response = app.clone().oneshot(request(None)).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let response = app.oneshot(request(Some("Bearer not-a-jwt".into()))).await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
 }

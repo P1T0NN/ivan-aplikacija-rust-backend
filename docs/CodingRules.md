@@ -11,6 +11,44 @@
 - Exception: `src/database/` holds the connection pool setup (`database::pool::connect()`) and the schema
   as migrations in `src/database/migrations/`. Feature queries stay in their feature folder.
   - sqlx-cli needs the path: `sqlx migrate add --source src/database/migrations <name>` (same `--source` for `run`/`revert`).
+- Exception: `src/utils/` holds small general helpers that belong to no feature and are used by several, one function per file
+  (`crate::utils::snake_to_camel_case::snake_to_camel_case`). A helper used by only one feature stays in that feature's `utils/` folder.
+
+## Endpoints and logic
+
+Endpoints (`handlers/*_endpoint.rs`) only deal with HTTP. The logic of an action lives in its function in `mutations/` or `queries/`.
+
+- **An endpoint** reads the request (extractors: `State`, `Extension`, `AppPath`, `AppQuery`, `ValidatedJson`), runs
+  `consume_ratelimit`, calls one mutation or query, and turns its result into the response. Building the response
+  (for example pagination fields like `next_page`) also belongs here.
+- **A mutation or query** takes the caller (`caller_id: UserId`) and the request's values, and does everything else:
+  membership and permission checks (`require_organization_permission`, `check_organization_membership`), business rules
+  (for example "the owner can't be removed"), and then the database change or read. It returns the feature's error enum,
+  so its checks return errors like `Err(OrganizationError::MemberNotFound)` without `.into()`.
+- Example: [`remove_organization_member_endpoint.rs`](../src/features/organizations/handlers/remove_organization_member_endpoint.rs)
+  is rate limit, one call, return; [`remove_organization_member.rs`](../src/features/organizations/mutations/remove_organization_member.rs)
+  has the checks and the DELETE.
+- If another action later needs the same database change with different rules, split the query into its own function then.
+
+## Success responses
+
+A successful response says what happened with its HTTP status code. There are no result codes
+(no `"..._SUCCESSFULLY"` strings): the frontend knows which request it sent, so the status is enough,
+and any success message shown to the user lives in the frontend.
+
+| Situation | Status | Body | Handler returns |
+|---|---|---|---|
+| Read (GET) | `200 OK` | the data | `AppResult<Json<T>>` |
+| Create | `201 Created` | the new thing's id or data when the frontend needs it, otherwise empty | `AppResult<(StatusCode, Json<T>)>` or `AppResult<StatusCode>` |
+| Action with nothing to return (update, delete, transfer, send...) | `204 No Content` | empty | `AppResult<StatusCode>` |
+| Work handed to the background queue (the result comes later or is never shown) | `202 Accepted` | empty | `AppResult<StatusCode>` |
+| Error | 4xx / 5xx | the `AppError` JSON (see Errors) | `Err(...)` |
+
+- Example of a create with data: [`create_organization_role_endpoint.rs`](../src/features/organizations/handlers/create_organization_role_endpoint.rs)
+  returns `Ok((StatusCode::CREATED, Json(CreateOrganizationRoleResponse { role_id })))`.
+- Example of an action: [`remove_organization_member_endpoint.rs`](../src/features/organizations/handlers/remove_organization_member_endpoint.rs)
+  returns `Ok(StatusCode::NO_CONTENT)`.
+- A mutation with nothing to return returns `Result<(), FeatureError>`; the endpoint picks the status.
 
 ## Database naming
 
@@ -71,6 +109,15 @@ When a list has filters, use the same filters in the row and count queries. The 
   ```
 
 - Use `match` when multiple outcomes need different handling or when the expression needs to produce a value from the matched result.
+
+## JSON naming
+
+- Every JSON key the frontend sends or receives is camelCase: `{ "createdAt": ..., "isOwner": ... }`. Rust fields stay snake_case.
+- Every struct that derives `Serialize` or `Deserialize` for a request or response gets `#[serde(rename_all = "camelCase")]`, even if all its fields are one word today, so a field added later is already covered.
+  - This is separate from `#[sqlx(rename_all = "camelCase")]`, which only names database columns. A `FromRow` struct sent as JSON needs both.
+  - Not for structs that talk to an outside API with its own naming (e.g. `resend`), and not for `#[serde(transparent)]` wrappers like `UserId`.
+- Validation errors name fields in camelCase too. garde errors are converted in `validation_errors.rs`. Field names written by hand in `FieldError::new(...)` must already be camelCase: `FieldError::new("pageSize", ...)`.
+- Enum values are a separate thing: they are strings, not keys, and match the database value (`"view_members"`).
 
 ## JSON request validation
 

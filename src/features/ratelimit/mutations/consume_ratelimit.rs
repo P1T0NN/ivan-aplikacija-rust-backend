@@ -5,13 +5,14 @@ use crate::{
         rate_limit_errors::RateLimitError, 
         ratelimit_cache::check_ratelimit_cache, 
         ratelimit_types::{ RateLimitCacheEntry, RateLimitRule }, 
-        utils::{ check_ratelimit_identity::check_ratelimit_identity, check_ratelimit_scope::check_ratelimit_scope }
+        utils::{ check_ratelimit_identity::check_ratelimit_identity, check_ratelimit_scope::check_ratelimit_scope },
     },
+    features::user::user_types::UserId,
 };
 
 pub async fn consume_ratelimit(
     state: &AppState,
-    user_id: Option<String>,
+    user_id: Option<&UserId>,
     rule: RateLimitRule,
 ) -> Result<(), RateLimitError> {
     // All time comes from Rust. SQL only compares and stores these two values.
@@ -25,8 +26,8 @@ pub async fn consume_ratelimit(
     // End of a NEW window, used only if SQL decides the old window is over (or the bucket is new).
     let window_end = now + window;
 
-    let scope = check_ratelimit_scope(&user_id);
-    let bucket_key = check_ratelimit_identity(&user_id, &scope, &rule.name);
+    let scope = check_ratelimit_scope(user_id);
+    let bucket_key = check_ratelimit_identity(user_id, &scope, &rule.name);
 
     // NOTE: Explained inside the function why we do not pass &now "&" reference here and it still works in the code here 
     // using it after. For explanation check the file.
@@ -59,7 +60,7 @@ pub async fn consume_ratelimit(
         // 0.as_str() has to go here so we can access String which is inside a tuple struct RateLimitBucketKey.
         // ALTERNATIVE: It is to just put String as type for bucket_key, but I prefer code readibility and ease of mind to understand what is going on.
         // If we just put String as type on bucket_key: String, this would be just bucket_key, .... without 0.as_str()
-        bucket_key.0.as_str(), scope as _, user_id, rule.capacity, rule.cost, now, window_end
+        bucket_key.0.as_str(), scope as _, user_id as _, rule.capacity, rule.cost, now, window_end
     )
     .fetch_optional(&state.db)
     .await?;

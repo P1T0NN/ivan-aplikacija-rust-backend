@@ -1,6 +1,6 @@
 use sqlx::PgPool;
 
-use crate::features::user::{user_errors::UserError, user_types::User};
+use crate::features::user::{user_errors::UserError, user_types::{User, UserId}};
 
 pub async fn fetch_users(
     db: &PgPool,
@@ -11,9 +11,9 @@ pub async fn fetch_users(
     let users = match sqlx::query_as!(
         User,
         r#"
-        SELECT "id", "name", "email", "email_verified", "image",
-               "created_at" AT TIME ZONE 'UTC' AS "created_at!",
-               "updated_at" AT TIME ZONE 'UTC' AS "updated_at!"
+        SELECT "id" AS "id: UserId", "name", "email", "emailVerified" AS "email_verified", "image",
+               "createdAt" AS "created_at!",
+               "updatedAt" AS "updated_at!"
         FROM "user"
         ORDER BY "id"
         LIMIT $1 OFFSET $2

@@ -8,11 +8,13 @@ pub struct Newsletter {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SubscribeToNewsletterRequest {
     pub email: String
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UnsubscribeToNewsletterRequest {
     pub email: String
 }

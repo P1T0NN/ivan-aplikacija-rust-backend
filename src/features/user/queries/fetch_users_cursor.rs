@@ -5,7 +5,7 @@ use crate::features::{
         pagination_config::PAGINATION_CONFIG,
         utils::calculate_cursor_pagination::calculate_cursor_pagination,
     },
-    user::{user_errors::UserError, user_types::User},
+    user::{user_errors::UserError, user_types::{User, UserId}},
 };
 
 pub async fn fetch_users_cursor(
@@ -20,9 +20,9 @@ pub async fn fetch_users_cursor(
     let users = match sqlx::query_as!(
         User,
         r#"
-        SELECT "id", "name", "email", "email_verified", "image",
-               "created_at" AT TIME ZONE 'UTC' AS "created_at!",
-               "updated_at" AT TIME ZONE 'UTC' AS "updated_at!"
+        SELECT "id" AS "id: UserId", "name", "email", "emailVerified" AS "email_verified", "image",
+               "createdAt" AS "created_at!",
+               "updatedAt" AS "updated_at!"
         FROM "user"
         WHERE ($1::text IS NULL OR "id" > $1)
         ORDER BY "id"
@@ -38,7 +38,7 @@ pub async fn fetch_users_cursor(
         Err(error) => return Err(error.into()),
     };
 
-    let (users, next_cursor) = calculate_cursor_pagination(users, page_size as usize, |user| user.id.clone());
+    let (users, next_cursor) = calculate_cursor_pagination(users, page_size as usize, |user| user.id.0.clone());
 
     // Counts up to 100 users across the whole list and returns the count without changing any rows.
     let total = match sqlx::query_scalar!(

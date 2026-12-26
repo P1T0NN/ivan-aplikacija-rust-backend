@@ -2,12 +2,12 @@
 use sqlx::PgPool;
 
 use crate::{
-    clock::clock_utils::clock_now, features::affiliates::{affiliates_errors::AffiliateError, affiliates_types::{Affiliate, AffiliateCode}},
+    clock::clock_utils::clock_now, features::affiliates::{affiliates_errors::AffiliateError, affiliates_types::{Affiliate, AffiliateCode}}, features::user::user_types::UserId,
 };
 
 pub async fn create_affiliate(
     db: &PgPool,
-    user_id: String, 
+    user_id: UserId, 
     affiliate_code: AffiliateCode
 ) -> Result<(), AffiliateError> {
     let now = clock_now();
@@ -30,7 +30,7 @@ pub async fn create_affiliate(
                 SELECT 1 FROM "affiliate" WHERE "affiliateCode" = $2
             ) AS "affiliate_code_taken!"
         "#,
-        new_affiliate.user_id,
+        new_affiliate.user_id.0.as_str(),
         new_affiliate.affiliate_code.0.as_str()
     )
     .fetch_one(db)
@@ -56,7 +56,7 @@ pub async fn create_affiliate(
         INSERT INTO "affiliate" ("userId", "affiliateCode", "isActive", "createdAt")
         VALUES ($1, $2, $3, $4)
         "#,
-        new_affiliate.user_id,
+        new_affiliate.user_id.0.as_str(),
         new_affiliate.affiliate_code.0.as_str(),
         new_affiliate.is_active,
         new_affiliate.created_at

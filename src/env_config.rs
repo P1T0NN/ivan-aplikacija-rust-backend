@@ -2,10 +2,16 @@
 pub struct EnvConfig {
     pub database_url: String,
     pub port: u16,
-    /// Same value as the frontend's Better Auth secret. Used to check session cookie signatures.
-    pub better_auth_secret: String,
+    /// The Better Auth server's base URL, the frontend's EXPO_PUBLIC_BETTER_AUTH_URL, without a trailing slash.
+    /// Rust fetches the JWT public keys from {better_auth_url}/api/auth/jwks, and every JWT's "iss" and "aud" must equal it.
+    pub better_auth_url: String,
     pub public_posthog_host: String,
     pub public_posthog_project_api_key: String,
+    pub resend_api_key: String,
+    /// Sender of every email, e.g. `Ivan Aplikacija <noreply@yourdomain.com>`. Must be on a domain verified in Resend.
+    pub resend_from_email: String,
+    /// Shared with the Better Auth server. It sends it as `Authorization: Bearer <secret>` to call internal endpoints.
+    pub rust_api_secret: String,
     pub r2: Option<R2Config>,
 }
 
@@ -63,7 +69,8 @@ impl EnvConfig {
         let mut errors = Vec::new();
 
         let database_url = required("DATABASE_URL", &mut errors);
-        let better_auth_secret = required("BETTER_AUTH_SECRET", &mut errors);
+        // Trailing slashes are removed: a JWT's "iss" and "aud" must match it exactly.
+        let better_auth_url = required("BETTER_AUTH_URL", &mut errors).trim_end_matches('/').to_string();
         let port = std::env::var("PORT")
             .unwrap_or_else(|_| "3000".into())
             .parse()
@@ -74,6 +81,13 @@ impl EnvConfig {
         let public_posthog_host = required("PUBLIC_POSTHOG_HOST", &mut errors);
         let public_posthog_project_api_key =
             required("PUBLIC_POSTHOG_PROJECT_API_KEY", &mut errors);
+        let resend_api_key = required("RESEND_API_KEY", &mut errors);
+        let resend_from_email = required("RESEND_FROM_EMAIL", &mut errors);
+        let rust_api_secret = required("RUST_API_SECRET", &mut errors);
+        // A short secret can be guessed. 32 characters is the minimum, like Better Auth's secret.
+        if !rust_api_secret.is_empty() && rust_api_secret.len() < 32 {
+            errors.push("RUST_API_SECRET must be at least 32 characters".into());
+        }
         let r2 = optional_r2(&mut errors);
 
         if !errors.is_empty() {
@@ -83,9 +97,12 @@ impl EnvConfig {
         Ok(Self {
             database_url,
             port,
-            better_auth_secret,
+            better_auth_url,
             public_posthog_host,
             public_posthog_project_api_key,
+            resend_api_key,
+            resend_from_email,
+            rust_api_secret,
             r2,
         })
     }

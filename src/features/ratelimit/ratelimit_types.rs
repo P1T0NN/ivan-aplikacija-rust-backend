@@ -4,6 +4,8 @@ use std::{
 };
 use chrono::{DateTime, Utc};
 
+use crate::features::user::user_types::UserId;
+
 #[derive(Debug, sqlx::Type)]
 // Quotes are part of the name: sqlx looks it up like unquoted SQL, which Postgres would lowercase.
 #[sqlx(type_name = "\"ratelimitScope\"", rename_all = "lowercase")]
@@ -17,7 +19,7 @@ pub enum RateLimitScope {
 pub struct RateLimitBucketKey(pub String);
 
 pub enum RateLimitIdentity {
-    User(String),
+    User(UserId),
     Anonymous {
         ip_address: String,
         fingerprint: String
@@ -29,7 +31,7 @@ pub enum RateLimitIdentity {
 pub struct RateLimitBucket {
     pub bucket_key: RateLimitBucketKey,
     pub scope: RateLimitScope,
-    pub user_id: Option<String>,
+    pub user_id: Option<UserId>,
     pub tokens: i32,
     pub locked_until: Option<DateTime<Utc>>,
     pub expires_at: DateTime<Utc>
@@ -46,7 +48,7 @@ pub struct RateLimitRule {
 pub struct RateLimitSubject {
     pub bucket_key: RateLimitBucketKey,
     pub scope: RateLimitScope,
-    pub user_id: Option<String>
+    pub user_id: Option<UserId>
 }
 
 #[derive(Debug, Clone)]
