@@ -19,7 +19,7 @@ pub async fn get_new_organization_access(
     // Uses the unique index "organizationSubscriptionTrialUserIdKey", the same one that stops a second trial in
     // create_organization.
     // Returns true if one did, false if the user still has their trial. Err(sqlx::Error) if the database call fails.
-    // `!` tells sqlx EXISTS(...) is never NULL, so the value is `bool`, not `Option<bool>`.
+    // `!` tells sqlx EXISTS(...) is never NULL, so the value is `bool`, not `Option<bool>`. a
     let used_trial = sqlx::query_scalar!(
         r#"
         SELECT EXISTS (
