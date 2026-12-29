@@ -1,0 +1,3 @@
+# sqlx compares the exact bytes of every migration with the ones it already applied. With Windows line endings on one
+# computer and Linux ones on another, the server refuses to start with VersionMismatch.
+src/database/migrations/*.sql text eol=lf
