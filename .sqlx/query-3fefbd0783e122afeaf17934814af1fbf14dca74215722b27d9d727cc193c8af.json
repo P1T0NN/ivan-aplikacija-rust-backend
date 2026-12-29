@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1\n            FROM \"organizationJoinRequest\"\n            JOIN \"organization\" ON \"organization\".\"id\" = \"organizationJoinRequest\".\"organizationId\"\n            WHERE \"organizationJoinRequest\".\"userId\" = $1\n                AND \"organizationJoinRequest\".\"status\" = 'pending'\n                AND \"organization\".\"archivedAt\" IS NULL\n        ) AS \"has_pending_join_request!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "has_pending_join_request!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3fefbd0783e122afeaf17934814af1fbf14dca74215722b27d9d727cc193c8af"
+}

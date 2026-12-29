@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"totals\" AS (\n            SELECT\n                \"userId\",\n                SUM(CASE WHEN $3::\"leaderboardMetric\" = 'money' THEN \"amount\" ELSE 1 END)::bigint AS \"score\"\n            FROM \"sale\"\n            WHERE \"teamId\" = $1 AND \"createdAt\" >= $4 AND \"createdAt\" < $5\n            GROUP BY \"userId\"\n        ),\n        \"scored\" AS (\n            SELECT\n                \"user\".\"id\",\n                \"user\".\"name\",\n                \"user\".\"image\",\n                COALESCE(\"totals\".\"score\", 0) AS \"score\"\n            FROM \"teamMember\"\n            JOIN \"user\" ON \"user\".\"id\" = \"teamMember\".\"userId\"\n            LEFT JOIN \"totals\" ON \"totals\".\"userId\" = \"teamMember\".\"userId\"\n            WHERE \"teamMember\".\"teamId\" = $1\n        ),\n        \"ranked\" AS (\n            SELECT\n                *,\n                RANK() OVER (ORDER BY \"score\" DESC) AS \"rank\",\n                ROW_NUMBER() OVER (ORDER BY \"score\" DESC, \"name\", \"id\") AS \"position\"\n            FROM \"scored\"\n        )\n        SELECT\n            \"id\" AS \"user_id!: UserId\",\n            \"name\" AS \"name!\",\n            \"image\" AS \"image?\",\n            \"rank\" AS \"rank!\",\n            \"score\" AS \"score!\",\n            (\"id\" = $2) AS \"is_you!\",\n            (\"position\" > $7::bigint AND \"position\" <= $7::bigint + $6::bigint) AS \"is_on_page!\"\n        FROM \"ranked\"\n        WHERE \"id\" = $2 OR (\"position\" > $7::bigint AND \"position\" <= $7::bigint + $6::bigint)\n        ORDER BY \"position\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "image?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rank!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "score!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "is_you!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "is_on_page!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "\"leaderboardMetric\"",
+            "kind": {
+              "Enum": [
+                "money",
+                "sales"
+              ]
+            }
+          }
+        },
+        "Timestamptz",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5bd7ca72424cf9dd1aa0c10de78fa77daaf82c0137ec44e9ca0af7126815ad0f"
+}

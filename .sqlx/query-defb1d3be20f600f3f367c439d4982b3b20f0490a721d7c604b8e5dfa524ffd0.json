@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"job\" (\"jobType\", \"payload\", \"runAt\", \"createdAt\")\n        VALUES ($1, $2, $3, $3)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "defb1d3be20f600f3f367c439d4982b3b20f0490a721d7c604b8e5dfa524ffd0"
+}

@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"newOrganization\" AS (\n            INSERT INTO \"organization\" (\"id\", \"name\", \"slug\", \"createdAt\", \"currency\", \"timeZone\", \"isFree\")\n            VALUES ($1, $2, $3, $5, $8::\"organizationCurrency\", $9, NOT $11::boolean)\n            RETURNING \"id\", \"name\", \"createdAt\"\n        ),\n        \"ownerRole\" AS (\n            INSERT INTO \"organizationRole\" (\"id\", \"organizationId\", \"name\", \"isOwner\", \"createdAt\")\n            SELECT $6, \"id\", 'Owner', TRUE, \"createdAt\" FROM \"newOrganization\"\n            RETURNING \"id\", \"organizationId\", \"createdAt\"\n        ),\n        \"memberRole\" AS (\n            INSERT INTO \"organizationRole\" (\"id\", \"organizationId\", \"name\", \"isDefault\", \"createdAt\")\n            SELECT $7, \"id\", 'Member', TRUE, \"createdAt\" FROM \"newOrganization\"\n            RETURNING \"id\"\n        ),\n        \"newLeaderboard\" AS (\n            INSERT INTO \"leaderboard\" (\"id\", \"organizationId\", \"name\", \"metric\", \"createdAt\")\n            SELECT $10, \"id\", rtrim(left(\"name\", 50)), 'money', \"createdAt\" FROM \"newOrganization\"\n        ),\n        \"newTrial\" AS (\n            INSERT INTO \"organizationSubscription\"\n                (\"organizationId\", \"trialUserId\", \"trialEndsAt\", \"trialEndsAtSource\", \"createdAt\", \"updatedAt\")\n            SELECT \"id\", $4, $12, 'trial', \"createdAt\", \"createdAt\" FROM \"newOrganization\" WHERE $11::boolean\n            ON CONFLICT (\"trialUserId\") DO NOTHING\n            RETURNING \"trialEndsAt\"\n        )\n        INSERT INTO \"organizationMember\" (\"organizationId\", \"userId\", \"roleId\", \"createdAt\")\n        SELECT \"organizationId\", $4, \"id\", \"createdAt\" FROM \"ownerRole\"\n        RETURNING (SELECT \"trialEndsAt\" FROM \"newTrial\") AS \"trial_ends_at?\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trial_ends_at?",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Uuid",
+        "Uuid",
+        {
+          "Custom": {
+            "name": "\"organizationCurrency\"",
+            "kind": {
+              "Enum": [
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Uuid",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9707a5001bc4de9a104e156ebd00dcb69d428cfb622bc52e7cf062ff75b78657"
+}

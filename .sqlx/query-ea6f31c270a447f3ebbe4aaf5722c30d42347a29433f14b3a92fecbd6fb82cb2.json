@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM \"teamMember\"\n        WHERE \"teamId\" = $1 AND \"userId\" = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ea6f31c270a447f3ebbe4aaf5722c30d42347a29433f14b3a92fecbd6fb82cb2"
+}

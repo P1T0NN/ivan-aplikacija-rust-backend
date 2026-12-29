@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"organizationJoinRequest\" (\"id\", \"organizationId\", \"userId\", \"createdAt\")\n        VALUES ($1, $2, $3, $4)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0583abc7e5a30bdbbf05bc8f8a8939370336312b235d9e2955cbb13157affdc4"
+}

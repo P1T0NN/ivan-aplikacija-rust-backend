@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"organizationSubscription\"\n        SET \"stripeSubscriptionId\" = $2,\n            \"status\" = $3::\"subscriptionStatus\",\n            \"currentPeriodEnd\" = $4,\n            \"cancelAtPeriodEnd\" = $5,\n            \"pastDueSince\" = CASE\n                WHEN $3::\"subscriptionStatus\" = 'past_due' THEN COALESCE(\"pastDueSince\", $6)\n                ELSE NULL\n            END,\n            \"updatedAt\" = $6\n        WHERE \"organizationId\" = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "\"subscriptionStatus\"",
+            "kind": {
+              "Enum": [
+                "incomplete",
+                "incomplete_expired",
+                "trialing",
+                "active",
+                "past_due",
+                "canceled",
+                "unpaid",
+                "paused"
+              ]
+            }
+          }
+        },
+        "Timestamptz",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2adc62de10a148ee6345af3f096ebfc381890fa1b407cef7ea3ddd310476e46c"
+}

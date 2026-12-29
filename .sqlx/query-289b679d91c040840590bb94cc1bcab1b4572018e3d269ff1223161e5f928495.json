@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"organization\"\n        SET \"joinCode\" = DEFAULT\n        WHERE \"id\" = $1\n        RETURNING \"joinCode\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "joinCode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "joinCode"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "289b679d91c040840590bb94cc1bcab1b4572018e3d269ff1223161e5f928495"
+}

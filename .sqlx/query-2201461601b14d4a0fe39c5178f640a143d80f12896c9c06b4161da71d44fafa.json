@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"organization\"\n        SET \"archivedAt\" = $2\n        WHERE \"id\" = $1 AND \"archivedAt\" IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2201461601b14d4a0fe39c5178f640a143d80f12896c9c06b4161da71d44fafa"
+}

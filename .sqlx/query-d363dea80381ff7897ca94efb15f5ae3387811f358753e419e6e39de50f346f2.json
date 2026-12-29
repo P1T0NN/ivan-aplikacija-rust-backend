@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    SELECT \"wakeAt\" AS \"wakeAt!\"\n                    FROM (\n                        SELECT \"runAt\" AS \"wakeAt\"\n                        FROM \"job\"\n                        WHERE \"status\" = 'pending'\n                        UNION ALL\n                        SELECT \"claimExpiresAt\"\n                        FROM \"job\"\n                        WHERE \"status\" = 'running' AND \"claimExpiresAt\" IS NOT NULL\n                    ) AS wake_times\n                    ORDER BY \"wakeAt\"\n                    LIMIT 1\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "wakeAt!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d363dea80381ff7897ca94efb15f5ae3387811f358753e419e6e39de50f346f2"
+}

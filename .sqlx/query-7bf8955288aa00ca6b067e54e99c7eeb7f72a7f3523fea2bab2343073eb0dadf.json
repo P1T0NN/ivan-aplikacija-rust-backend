@@ -1,0 +1,143 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"leaderboardAward\".\"id\" AS \"id!\",\n            \"leaderboardAward\".\"userId\" AS \"user_id?: UserId\",\n            \"leaderboardAward\".\"userName\" AS \"name!\",\n            \"user\".\"image\" AS \"image?\",\n            \"leaderboardAward\".\"teamName\" AS \"team_name?\",\n            \"leaderboardAward\".\"place\" AS \"place!\",\n            \"leaderboardAward\".\"prize\" AS \"prize!\",\n            \"leaderboardAward\".\"metric\" AS \"metric!: LeaderboardMetric\",\n            \"leaderboardAward\".\"score\" AS \"score!\",\n            COALESCE(\"leaderboardAward\".\"userId\" = $3, FALSE) AS \"is_you!\"\n        FROM \"leaderboardAward\"\n        LEFT JOIN \"user\" ON \"user\".\"id\" = \"leaderboardAward\".\"userId\"\n        WHERE \"leaderboardAward\".\"leaderboardId\" = $1 AND \"leaderboardAward\".\"month\" = $2\n        ORDER BY \"leaderboardAward\".\"place\", \"leaderboardAward\".\"userName\", \"leaderboardAward\".\"id\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id?: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "userId"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "userName"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "image?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "team_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "teamName"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "place!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "place"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "prize!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "prize"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "metric!: LeaderboardMetric",
+        "type_info": {
+          "Custom": {
+            "name": "\"leaderboardMetric\"",
+            "kind": {
+              "Enum": [
+                "money",
+                "sales"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "metric"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "score!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "\"leaderboardAward\"",
+            "name": "score"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "is_you!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "7bf8955288aa00ca6b067e54e99c7eeb7f72a7f3523fea2bab2343073eb0dadf"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"team\"\n        SET \"leadId\" = $4\n        WHERE \"id\" = $1 AND \"organizationId\" = $2 AND \"leadId\" = $3\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "03e3b9c061ab2bd11e22d1219b9d3f38ce5ccf2f5f1fd2871e33553844ddb68b"
+}

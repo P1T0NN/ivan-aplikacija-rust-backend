@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE \"job\"\n                SET \"status\" = CASE\n                        WHEN \"attemptCount\" = 6 THEN 'failed'::\"jobStatus\"\n                        ELSE 'pending'::\"jobStatus\"\n                    END,\n                    \"runAt\" = CASE WHEN \"attemptCount\" < 6 THEN $2 ELSE \"runAt\" END,\n                    \"claimExpiresAt\" = NULL,\n                    \"lastError\" = $3,\n                    \"finishedAt\" = CASE WHEN \"attemptCount\" = 6 THEN $4::timestamptz END\n                WHERE \"id\" = $1 AND \"status\" = 'running'\n                  AND \"attemptCount\" = $5\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Text",
+        "Timestamptz",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5f92839feb3f17566489bc18fa3d822245c2a765fba5085b23cbdba7542bcabf"
+}

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT COUNT(*) AS \"total!\"\n        FROM \"organizationMember\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"organizationMember\".\"organizationId\"\n        JOIN \"organizationRole\" ON \"organizationRole\".\"id\" = \"organizationMember\".\"roleId\"\n        WHERE \"organizationMember\".\"userId\" = $1\n            AND (\"organization\".\"archivedAt\" IS NULL OR \"organizationRole\".\"isOwner\")\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7dca8d19ff9aac575c7cee4ff4cded9474117955f2731cd8e0a5e7bc1ad25cb2"
+}

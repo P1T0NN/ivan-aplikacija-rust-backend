@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        -- $1 bucketKey, $2 scope, $3 userId, $4 capacity, $5 cost, $6 now, $7 window end\n        INSERT INTO \"ratelimitBucket\" (\"bucketKey\", \"scope\", \"userId\", \"tokens\", \"expiresAt\")\n        VALUES ($1, $2, $3, $4::int4 - $5::int4, $7::timestamptz)\n        ON CONFLICT (\"bucketKey\") DO UPDATE SET\n            \"tokens\" = CASE WHEN \"ratelimitBucket\".\"expiresAt\" <= $6::timestamptz\n                            THEN $4::int4 ELSE \"ratelimitBucket\".\"tokens\" END - $5::int4,\n            \"expiresAt\" = CASE WHEN \"ratelimitBucket\".\"expiresAt\" <= $6::timestamptz\n                               THEN $7::timestamptz ELSE \"ratelimitBucket\".\"expiresAt\" END\n        WHERE (\"ratelimitBucket\".\"lockedUntil\" IS NULL OR \"ratelimitBucket\".\"lockedUntil\" <= $6::timestamptz)\n          AND CASE WHEN \"ratelimitBucket\".\"expiresAt\" <= $6::timestamptz\n                   THEN $4::int4 ELSE \"ratelimitBucket\".\"tokens\" END >= $5::int4\n        RETURNING \"tokens\", \"expiresAt\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tokens",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "\"ratelimitBucket\"",
+            "name": "tokens"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "expiresAt",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"ratelimitBucket\"",
+            "name": "expiresAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        {
+          "Custom": {
+            "name": "\"ratelimitScope\"",
+            "kind": {
+              "Enum": [
+                "global",
+                "target",
+                "user"
+              ]
+            }
+          }
+        },
+        "Text",
+        "Int4",
+        "Int4",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "5ff0bba789f485bdaf8bb8e750f713baf67a760ae32500463d626c506fd446a1"
+}

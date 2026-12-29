@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"user\".\"id\" AS \"user_id!: UserId\",\n            \"user\".\"name\" AS \"name!\",\n            \"user\".\"image\" AS \"image\"\n        FROM \"organizationMember\"\n        JOIN \"user\" ON \"user\".\"id\" = \"organizationMember\".\"userId\"\n        WHERE \"organizationMember\".\"organizationId\" = $1\n            AND NOT EXISTS (\n                SELECT 1 FROM \"teamMember\"\n                WHERE \"teamMember\".\"teamId\" = $2 AND \"teamMember\".\"userId\" = \"organizationMember\".\"userId\"\n            )\n            AND ($3::text IS NULL OR lower(\"user\".\"name\") LIKE $3)\n        ORDER BY lower(\"user\".\"name\"), \"user\".\"id\"\n        LIMIT $4 OFFSET $5\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "image",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "image"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "2e28239d1b54c1a0f0e57e56834a1631ced3556afcf9573300b71d8e9ba80538"
+}

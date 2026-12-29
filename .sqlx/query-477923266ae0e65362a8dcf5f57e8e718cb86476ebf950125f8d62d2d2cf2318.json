@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \"id\", \"email\"\n        FROM \"user\"\n        WHERE lower(\"email\") = lower($1)\n            AND NOT EXISTS (\n                SELECT 1\n                FROM \"organizationMember\"\n                WHERE \"organizationMember\".\"organizationId\" = $2\n                    AND \"organizationMember\".\"userId\" = \"user\".\"id\"\n            )\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "email"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "477923266ae0e65362a8dcf5f57e8e718cb86476ebf950125f8d62d2d2cf2318"
+}

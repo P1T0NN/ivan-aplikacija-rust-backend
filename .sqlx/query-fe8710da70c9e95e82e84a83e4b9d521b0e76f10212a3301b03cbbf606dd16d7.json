@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"organization\"\n        SET \"archivedAt\" = NULL\n        WHERE \"id\" = $1 AND \"archivedAt\" > $3::timestamptz - make_interval(days => $2)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fe8710da70c9e95e82e84a83e4b9d521b0e76f10212a3301b03cbbf606dd16d7"
+}

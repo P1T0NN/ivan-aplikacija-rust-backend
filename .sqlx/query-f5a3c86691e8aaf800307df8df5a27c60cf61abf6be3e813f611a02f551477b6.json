@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"saleField\" (\"id\", \"organizationId\", \"name\", \"type\", \"isOptional\", \"position\", \"createdAt\")\n        VALUES ($1, $2, btrim($3::text), $4::\"saleFieldType\", $5, $6, $7)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "\"saleFieldType\"",
+            "kind": {
+              "Enum": [
+                "number",
+                "text",
+                "any"
+              ]
+            }
+          }
+        },
+        "Bool",
+        "Int4",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f5a3c86691e8aaf800307df8df5a27c60cf61abf6be3e813f611a02f551477b6"
+}

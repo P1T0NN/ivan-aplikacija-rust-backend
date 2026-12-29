@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"team\"\n        SET \"leadId\" = \"organizationMember\".\"userId\"\n        FROM \"organizationRole\"\n        JOIN \"organizationMember\" ON \"organizationMember\".\"roleId\" = \"organizationRole\".\"id\"\n        WHERE \"organizationRole\".\"organizationId\" = \"team\".\"organizationId\"\n            AND \"organizationRole\".\"isOwner\"\n            AND \"team\".\"organizationId\" = ANY($2)\n            AND \"team\".\"leadId\" = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a07079fa5c75ef4c00465186edfea6bb1cac15ab96c8c04b8bb30b54aad86960"
+}

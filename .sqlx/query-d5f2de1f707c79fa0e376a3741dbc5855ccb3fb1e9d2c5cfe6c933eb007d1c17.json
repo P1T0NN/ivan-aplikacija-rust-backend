@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1\n            FROM \"team\"\n            JOIN \"organization\" ON \"organization\".\"id\" = \"team\".\"organizationId\"\n            WHERE \"team\".\"leadId\" = $1\n                AND \"organization\".\"archivedAt\" IS NULL\n                AND \"organization\".\"id\" <> ALL($2)\n        ) AS \"leads!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "leads!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d5f2de1f707c79fa0e376a3741dbc5855ccb3fb1e9d2c5cfe6c933eb007d1c17"
+}

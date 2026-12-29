@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"teamMember\" (\"teamId\", \"organizationId\", \"userId\", \"createdAt\")\n        VALUES ($1, $2, $3, $4)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6b6d57599f6e5c269f83b03b1683b3041794af5a82f479b48845db696ce99ee8"
+}

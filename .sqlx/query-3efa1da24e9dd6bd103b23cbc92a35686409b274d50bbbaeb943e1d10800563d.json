@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT EXISTS (\n                SELECT 1\n                FROM \"organizationInvitation\"\n                WHERE \"organizationId\" = $1\n                    AND \"acceptedAt\" IS NULL\n                    AND \"expiresAt\" > $2\n            ) AS \"has_pending_invitations!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "has_pending_invitations!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3efa1da24e9dd6bd103b23cbc92a35686409b274d50bbbaeb943e1d10800563d"
+}

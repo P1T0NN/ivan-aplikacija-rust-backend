@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \"isOwner\"\n        FROM \"organizationRole\"\n        WHERE \"id\" = $1 AND \"organizationId\" = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "isOwner",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "isOwner"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4ca79d9ef2ba7d9478d556bb623ff91ac69537c39b8da0ab7021974ac6c2ebac"
+}

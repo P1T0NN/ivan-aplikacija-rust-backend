@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            EXISTS (\n                SELECT 1 FROM \"affiliate\" WHERE \"userId\" = $1\n            ) AS \"user_already_enrolled!\",\n            EXISTS (\n                SELECT 1 FROM \"affiliate\" WHERE \"affiliateCode\" = $2\n            ) AS \"affiliate_code_taken!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_already_enrolled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "affiliate_code_taken!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "84cf79977ca8f5509dd28a887596c8cdedbc34db200f0243cbf653f4b08ad313"
+}

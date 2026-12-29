@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organizationJoinRequest\".\"id\" AS \"id!\",\n            \"organization\".\"id\" AS \"organization_id!\",\n            \"organization\".\"name\" AS \"organization_name!\",\n            \"organizationJoinRequest\".\"status\" AS \"status!: OrganizationJoinRequestStatus\",\n            \"organizationJoinRequest\".\"createdAt\" AS \"created_at!\",\n            \"organizationJoinRequest\".\"decidedAt\" AS \"decided_at\"\n        FROM \"organizationJoinRequest\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"organizationJoinRequest\".\"organizationId\"\n        WHERE \"organizationJoinRequest\".\"userId\" = $1\n            AND \"organizationJoinRequest\".\"status\" = 'pending'\n            AND \"organization\".\"archivedAt\" IS NULL\n        ORDER BY \"organizationJoinRequest\".\"createdAt\" DESC, \"organizationJoinRequest\".\"id\" DESC\n        LIMIT $2 OFFSET $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationJoinRequest\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "organization_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "organization_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status!: OrganizationJoinRequestStatus",
+        "type_info": {
+          "Custom": {
+            "name": "\"organizationJoinRequestStatus\"",
+            "kind": {
+              "Enum": [
+                "pending",
+                "accepted",
+                "declined"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "\"organizationJoinRequest\"",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationJoinRequest\"",
+            "name": "createdAt"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "decided_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationJoinRequest\"",
+            "name": "decidedAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b1add8405e17368e94ceda67f4c6459a0f09b92dd549d2a36dde748e26c6eb75"
+}

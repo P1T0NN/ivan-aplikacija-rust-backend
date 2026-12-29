@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1\n            FROM \"organizationInvitation\"\n            JOIN \"user\" AS \"caller\" ON \"caller\".\"id\" = $1\n            JOIN \"organization\" ON \"organization\".\"id\" = \"organizationInvitation\".\"organizationId\"\n            WHERE lower(\"organizationInvitation\".\"email\") = lower(\"caller\".\"email\")\n                AND \"organizationInvitation\".\"acceptedAt\" IS NULL\n                AND \"organizationInvitation\".\"expiresAt\" > $2\n                AND \"organization\".\"archivedAt\" IS NULL\n                AND NOT EXISTS (\n                    SELECT 1 FROM \"organizationMember\"\n                    WHERE \"organizationMember\".\"organizationId\" = \"organization\".\"id\"\n                        AND \"organizationMember\".\"userId\" = $1\n                )\n        ) AS \"has_pending_invitation!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "has_pending_invitation!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "37bec0713740ec58b1ba95296ad847378255c4570d3012954447f8188944e752"
+}

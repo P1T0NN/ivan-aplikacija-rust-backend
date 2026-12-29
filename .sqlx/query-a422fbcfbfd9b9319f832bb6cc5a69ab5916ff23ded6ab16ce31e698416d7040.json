@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE \"organizationSubscription\"\n                SET \"trialEndsAt\" = GREATEST(\"trialEndsAt\", $2),\n                    \"trialEndsAtSource\" = CASE\n                        WHEN $2 > COALESCE(\"trialEndsAt\", '-infinity') THEN 'previous_subscription'\n                        ELSE \"trialEndsAtSource\"\n                    END,\n                    \"updatedAt\" = $3\n                WHERE \"organizationId\" = $1\n                ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a422fbcfbfd9b9319f832bb6cc5a69ab5916ff23ded6ab16ce31e698416d7040"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT DISTINCT \"organization\".\"id\"\n        FROM \"team\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"team\".\"organizationId\"\n        WHERE \"team\".\"leadId\" = $1 AND \"organization\".\"archivedAt\" IS NOT NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2aac3e91cd6ff2803c583989fb0d630bbe973cf7b5f0b59fa0695eaec825c86b"
+}

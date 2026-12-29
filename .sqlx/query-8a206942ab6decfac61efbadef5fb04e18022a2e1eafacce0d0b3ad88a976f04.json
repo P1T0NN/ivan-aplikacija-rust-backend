@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"team\"\n        SET \"name\" = COALESCE($3::text, \"name\"),\n            \"description\" = CASE WHEN $4::text IS NULL THEN \"description\" ELSE NULLIF(btrim($4::text), '') END\n        WHERE \"id\" = $1 AND \"organizationId\" = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8a206942ab6decfac61efbadef5fb04e18022a2e1eafacce0d0b3ad88a976f04"
+}

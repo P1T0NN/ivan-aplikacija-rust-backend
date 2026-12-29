@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                            UPDATE \"job\"\n                            SET \"status\" = 'success',\n                                \"finishedAt\" = clock_timestamp(),\n                                \"claimExpiresAt\" = NULL\n                            WHERE \"id\" = $1 AND \"status\" = 'running'\n                              AND \"attemptCount\" = $2\n                            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2c9acadab337b1bbee48ba94d9ddb8f13922d9b9acb1bfed12e99fcdbd741fde"
+}

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                    SELECT \"id\"\n                    FROM \"job\"\n                    WHERE \"id\" = $1\n                      AND \"status\" = 'running'\n                      AND \"attemptCount\" = $2\n                    FOR UPDATE\n                    ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "job",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "13bedd5ca4288c0fcbb0ef8a0247e439c3cd74995661df615676e113c4172adb"
+}

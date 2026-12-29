@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"targetRequest\" AS (\n            SELECT \"id\"\n            FROM \"organizationJoinRequest\"\n            WHERE \"id\" = $1 AND \"organizationId\" = $2\n        ),\n        \"declinedRequest\" AS (\n            UPDATE \"organizationJoinRequest\"\n            SET \"status\" = 'declined', \"decidedBy\" = $3, \"decidedAt\" = $4\n            WHERE \"id\" = $1 AND \"organizationId\" = $2 AND \"status\" = 'pending'\n            RETURNING \"id\"\n        )\n        SELECT EXISTS (SELECT 1 FROM \"declinedRequest\") AS \"was_declined!\"\n        FROM \"targetRequest\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "was_declined!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "66a80f1162af3c588c8c6785f1a5f14d447dc58d4811ebd92d57699a969fd81f"
+}

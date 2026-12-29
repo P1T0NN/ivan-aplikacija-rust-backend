@@ -1,0 +1,104 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"sale\".\"id\" AS \"id!\",\n            \"sale\".\"amount\" AS \"amount!\",\n            \"team\".\"id\" AS \"team_id?\",\n            \"team\".\"name\" AS \"team_name?\",\n            \"sale\".\"fields\" AS \"fields!: Json<Vec<SaleFieldAnswer>>\",\n            \"sale\".\"createdAt\" AS \"created_at!\",\n            (COALESCE(\"sale\".\"userId\" = $9, FALSE) OR $10)\n                AND NOT \"saleMonthIsAwarded\"(\"sale\".\"teamId\", \"sale\".\"createdAt\") AS \"can_delete!\"\n        FROM \"sale\"\n        LEFT JOIN \"team\" ON \"team\".\"id\" = \"sale\".\"teamId\"\n        WHERE \"sale\".\"organizationId\" = $1 AND \"sale\".\"userId\" = $2\n            AND ($5::timestamptz IS NULL OR \"sale\".\"createdAt\" >= $5)\n            AND ($6::timestamptz IS NULL OR \"sale\".\"createdAt\" < $6)\n            AND ($7::uuid IS NULL OR \"sale\".\"teamId\" = $7)\n        ORDER BY\n            CASE WHEN $8 = 'oldest' THEN \"sale\".\"createdAt\" END ASC,\n            CASE WHEN $8 = 'highest_amount' THEN \"sale\".\"amount\" END DESC,\n            CASE WHEN $8 = 'lowest_amount' THEN \"sale\".\"amount\" END ASC,\n            \"sale\".\"createdAt\" DESC,\n            \"sale\".\"id\" DESC\n        LIMIT $3 OFFSET $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sale",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "amount!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sale",
+            "name": "amount"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "team_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "team_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "team",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "fields!: Json<Vec<SaleFieldAnswer>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "sale",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "sale",
+            "name": "createdAt"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "can_delete!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int8",
+        "Timestamptz",
+        "Timestamptz",
+        "Uuid",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "0c3ffd3a62e6d2f3af1e820bdc4c54d8594865504a28fc299c4f42b7e5748535"
+}

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"newTeam\" AS (\n            INSERT INTO \"team\" (\"id\", \"organizationId\", \"name\", \"creatorId\", \"leadId\", \"createdAt\", \"description\")\n            VALUES ($1, $2, $3, $4, $4, $5, NULLIF(btrim($6::text), ''))\n            RETURNING \"id\", \"organizationId\", \"name\", \"leadId\", \"createdAt\"\n        ),\n        \"newLeaderboard\" AS (\n            INSERT INTO \"leaderboard\" (\"id\", \"organizationId\", \"teamId\", \"name\", \"metric\", \"createdAt\")\n            SELECT $7, \"organizationId\", \"id\", \"name\", 'money', \"createdAt\" FROM \"newTeam\"\n        )\n        INSERT INTO \"teamMember\" (\"teamId\", \"organizationId\", \"userId\", \"createdAt\")\n        SELECT \"id\", \"organizationId\", \"leadId\", \"createdAt\" FROM \"newTeam\"\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "71fa4e2303ef0fbe70f963884d240a45477536538538d9e6ab64f02c5b07a353"
+}

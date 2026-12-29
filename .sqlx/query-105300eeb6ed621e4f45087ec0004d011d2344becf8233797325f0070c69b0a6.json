@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"targetInvitation\" AS (\n            SELECT \"id\"\n            FROM \"organizationInvitation\"\n            WHERE \"id\" = $1 AND \"organizationId\" = $2\n        ),\n        \"revokedInvitation\" AS (\n            DELETE FROM \"organizationInvitation\"\n            WHERE \"id\" = $1 AND \"organizationId\" = $2 AND \"acceptedAt\" IS NULL\n            RETURNING \"id\"\n        )\n        SELECT EXISTS (SELECT 1 FROM \"revokedInvitation\") AS \"was_revoked!\"\n        FROM \"targetInvitation\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "was_revoked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "105300eeb6ed621e4f45087ec0004d011d2344becf8233797325f0070c69b0a6"
+}

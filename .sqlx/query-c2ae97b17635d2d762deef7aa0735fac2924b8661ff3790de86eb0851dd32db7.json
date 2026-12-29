@@ -1,0 +1,83 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organizationInvitation\".\"id\",\n            \"organizationInvitation\".\"organizationId\" AS \"organization_id\",\n            \"organizationInvitation\".\"email\",\n            \"organizationInvitation\".\"expiresAt\" AS \"expires_at\",\n            \"organizationInvitation\".\"acceptedAt\" AS \"accepted_at\",\n            (\"organization\".\"archivedAt\" IS NOT NULL) AS \"is_organization_archived!\"\n        FROM \"organizationInvitation\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"organizationInvitation\".\"organizationId\"\n        WHERE \"organizationInvitation\".\"id\" = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "organization_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "organizationId"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "expires_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "expiresAt"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "accepted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "acceptedAt"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "is_organization_archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "c2ae97b17635d2d762deef7aa0735fac2924b8661ff3790de86eb0851dd32db7"
+}

@@ -1,0 +1,113 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"user\".\"id\" AS \"user_id!: UserId\",\n            \"user\".\"name\" AS \"name!\",\n            \"user\".\"email\" AS \"email!\",\n            \"user\".\"image\" AS \"image\",\n            \"organizationRole\".\"id\" AS \"role_id!\",\n            \"organizationRole\".\"name\" AS \"role_name!\",\n            \"organizationRole\".\"isOwner\" AS \"is_owner!\",\n            \"organizationMember\".\"createdAt\" AS \"joined_at!\"\n        FROM \"organizationMember\"\n        JOIN \"user\" ON \"user\".\"id\" = \"organizationMember\".\"userId\"\n        JOIN \"organizationRole\" ON \"organizationRole\".\"id\" = \"organizationMember\".\"roleId\"\n        WHERE \"organizationMember\".\"organizationId\" = $1\n            AND \"organizationMember\".\"userId\" = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "image",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "role_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "role_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_owner!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "isOwner"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "joined_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationMember\"",
+            "name": "createdAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6ffc0560ebddd326705884216afaa29eabc2c50ae7d7f0e4dd1ae6fabd2c359d"
+}

@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"organizationInvitation\"\n            (\"id\", \"organizationId\", \"email\", \"invitedBy\", \"expiresAt\", \"createdAt\")\n        VALUES ($1, $2, $3, $4, $5, $6)\n        ON CONFLICT (\"organizationId\", lower(\"email\")) WHERE \"acceptedAt\" IS NULL\n        DO UPDATE SET\n            \"email\" = EXCLUDED.\"email\",\n            \"invitedBy\" = EXCLUDED.\"invitedBy\",\n            \"expiresAt\" = EXCLUDED.\"expiresAt\",\n            \"createdAt\" = EXCLUDED.\"createdAt\"\n        WHERE \"organizationInvitation\".\"expiresAt\" <= $6\n        RETURNING \"id\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1a4df3d6624f81de061ab24d7d21d4fdf50e474af522afe39edf14dc561ec17a"
+}

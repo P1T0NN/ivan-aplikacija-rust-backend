@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"callerEmail\" AS (\n            SELECT lower(\"email\") AS \"email\" FROM \"user\" WHERE \"id\" = $2\n        ),\n        \"targetInvitation\" AS (\n            SELECT \"organizationInvitation\".\"id\"\n            FROM \"organizationInvitation\", \"callerEmail\"\n            WHERE \"organizationInvitation\".\"id\" = $1\n                AND lower(\"organizationInvitation\".\"email\") = \"callerEmail\".\"email\"\n        ),\n        \"declinedInvitation\" AS (\n            DELETE FROM \"organizationInvitation\"\n            WHERE \"id\" IN (SELECT \"id\" FROM \"targetInvitation\") AND \"acceptedAt\" IS NULL\n            RETURNING \"id\"\n        )\n        SELECT EXISTS (SELECT 1 FROM \"declinedInvitation\") AS \"was_declined!\"\n        FROM \"targetInvitation\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "was_declined!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d4cf99bd48a76da546c61c13c7d1c995e04c90bb1149f79958a3fcca26f496e2"
+}

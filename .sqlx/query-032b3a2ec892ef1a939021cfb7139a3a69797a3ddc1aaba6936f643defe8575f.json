@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1\n            FROM \"organizationMember\"\n            JOIN \"organizationRole\" ON \"organizationRole\".\"id\" = \"organizationMember\".\"roleId\"\n            JOIN \"organization\" ON \"organization\".\"id\" = \"organizationMember\".\"organizationId\"\n            WHERE \"organizationMember\".\"userId\" = $1\n                AND \"organizationRole\".\"isOwner\"\n                AND \"organization\".\"archivedAt\" IS NULL\n        ) AS \"owns!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "owns!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "032b3a2ec892ef1a939021cfb7139a3a69797a3ddc1aaba6936f643defe8575f"
+}

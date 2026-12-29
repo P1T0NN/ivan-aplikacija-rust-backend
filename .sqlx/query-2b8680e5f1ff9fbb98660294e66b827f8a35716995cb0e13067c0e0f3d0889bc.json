@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM \"organization\"\n        WHERE \"archivedAt\" IS NOT NULL\n            AND \"id\" IN (\n                SELECT \"organizationMember\".\"organizationId\"\n                FROM \"organizationMember\"\n                JOIN \"organizationRole\" ON \"organizationRole\".\"id\" = \"organizationMember\".\"roleId\"\n                WHERE \"organizationMember\".\"userId\" = $1 AND \"organizationRole\".\"isOwner\"\n            )\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2b8680e5f1ff9fbb98660294e66b827f8a35716995cb0e13067c0e0f3d0889bc"
+}

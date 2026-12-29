@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM \"ratelimitBucket\"\n        WHERE \"expiresAt\" <= CURRENT_TIMESTAMP\n          AND (\"lockedUntil\" IS NULL OR \"lockedUntil\" <= CURRENT_TIMESTAMP)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "045d87acdb8728f5c16a95d2a4edd54b18552b42ce247ad6706feeb9a2f40f70"
+}

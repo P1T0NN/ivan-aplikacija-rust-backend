@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organization\".\"name\" AS \"organization_name!\",\n            \"user\".\"name\" AS \"inviter_name!\"\n        FROM \"organization\", \"user\"\n        WHERE \"organization\".\"id\" = $1 AND \"organization\".\"archivedAt\" IS NULL AND \"user\".\"id\" = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "organization_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "inviter_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8819819d16b4e8d25088de238c6b9920d2925ee37fd597f6f0b310f90a3d1eaa"
+}

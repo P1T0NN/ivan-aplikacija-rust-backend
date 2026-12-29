@@ -1,0 +1,51 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"updatedRole\" AS (\n            UPDATE \"organizationRole\"\n            SET \"name\" = COALESCE($3::text, \"name\")\n            WHERE \"id\" = $1 AND \"organizationId\" = $2 AND NOT \"isOwner\"\n            RETURNING \"id\"\n        ),\n        \"removedPermissions\" AS (\n            DELETE FROM \"organizationRolePermission\"\n            WHERE \"roleId\" IN (SELECT \"id\" FROM \"updatedRole\")\n                AND $4::\"organizationPermission\"[] IS NOT NULL\n                AND NOT (\"permission\" = ANY($4::\"organizationPermission\"[]))\n        ),\n        \"addedPermissions\" AS (\n            INSERT INTO \"organizationRolePermission\" (\"roleId\", \"permission\")\n            SELECT DISTINCT \"updatedRole\".\"id\", \"permissionList\".\"permission\"\n            FROM \"updatedRole\", UNNEST($4::\"organizationPermission\"[]) AS \"permissionList\" (\"permission\")\n            ON CONFLICT (\"roleId\", \"permission\") DO NOTHING\n        )\n        SELECT COUNT(*) AS \"count!\" FROM \"updatedRole\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "\"organizationPermission\"[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "\"organizationPermission\"",
+                  "kind": {
+                    "Enum": [
+                      "view_members",
+                      "invite_members",
+                      "remove_members",
+                      "change_member_roles",
+                      "manage_roles",
+                      "edit_organization",
+                      "manage_join_requests",
+                      "view_all_teams",
+                      "view_member_sales",
+                      "delete_member_sales"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c3c48cd405bb7fdd3e17fd0bc0994ae5067b58912920abad139d190d3f0d1a98"
+}

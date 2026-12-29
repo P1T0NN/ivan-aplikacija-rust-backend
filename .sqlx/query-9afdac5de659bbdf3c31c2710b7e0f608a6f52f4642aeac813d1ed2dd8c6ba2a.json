@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"leaderboard\"\n        SET \"name\" = COALESCE($2::text, \"name\"),\n            \"metric\" = COALESCE($3::\"leaderboardMetric\", \"metric\"),\n            \"rewards\" = COALESCE($4::jsonb, \"rewards\")\n        WHERE \"organizationId\" = $1 AND \"teamId\" IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "\"leaderboardMetric\"",
+            "kind": {
+              "Enum": [
+                "money",
+                "sales"
+              ]
+            }
+          }
+        },
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9afdac5de659bbdf3c31c2710b7e0f608a6f52f4642aeac813d1ed2dd8c6ba2a"
+}

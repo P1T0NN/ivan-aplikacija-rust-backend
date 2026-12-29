@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE \"accountDeletionCode\"\n            SET \"attempts\" = \"attempts\" + 1\n            WHERE \"userId\" = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b5ca4480465a3c7a5eda75f72ca11bc81be7d143f2f11a619f91bcbbc11b288"
+}

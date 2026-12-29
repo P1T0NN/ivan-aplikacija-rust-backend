@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"affiliate\" (\"userId\", \"affiliateCode\", \"isActive\", \"createdAt\")\n        VALUES ($1, $2, $3, $4)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a16c6ee6a5112d9781b9d49531256bd1799af9b420710c39d28b917e09ac0668"
+}

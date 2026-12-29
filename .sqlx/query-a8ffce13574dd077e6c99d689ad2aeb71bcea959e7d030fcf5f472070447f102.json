@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"leaderboardAward\"\n        SET \"seenAt\" = $3\n        WHERE \"userId\" = $1 AND \"id\" = ANY($2) AND \"seenAt\" IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a8ffce13574dd077e6c99d689ad2aeb71bcea959e7d030fcf5f472070447f102"
+}

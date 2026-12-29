@@ -1,0 +1,164 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"leaderboard\".\"id\",\n            \"leaderboard\".\"name\",\n            \"leaderboard\".\"metric\" AS \"metric: LeaderboardMetric\",\n            \"leaderboard\".\"rewards\" AS \"rewards: Json<Vec<LeaderboardReward>>\",\n            \"organization\".\"currency\" AS \"currency: OrganizationCurrency\",\n            \"organization\".\"timeZone\" AS \"time_zone\",\n            \"picked\".\"month\" AS \"month!\",\n            date_trunc('month', \"team\".\"createdAt\" AT TIME ZONE \"organization\".\"timeZone\")::date AS \"first_month!\",\n            date_trunc('month', now() AT TIME ZONE \"organization\".\"timeZone\")::date AS \"current_month!\",\n            (\"picked\".\"month\"::timestamp AT TIME ZONE \"organization\".\"timeZone\") AS \"month_start!\",\n            ((\"picked\".\"month\" + INTERVAL '1 month') AT TIME ZONE \"organization\".\"timeZone\") AS \"month_end!\",\n            \"team\".\"leadId\" AS \"lead_id: UserId\",\n            (SELECT COUNT(*) FROM \"teamMember\" WHERE \"teamMember\".\"teamId\" = \"team\".\"id\") AS \"member_count!\"\n        FROM \"leaderboard\"\n        JOIN \"team\" ON \"team\".\"id\" = \"leaderboard\".\"teamId\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"leaderboard\".\"organizationId\"\n        CROSS JOIN LATERAL (\n            SELECT date_trunc(\n                'month',\n                COALESCE($3::date::timestamp, now() AT TIME ZONE \"organization\".\"timeZone\")\n            )::date AS \"month\"\n        ) AS \"picked\"\n        WHERE \"leaderboard\".\"teamId\" = $1 AND \"leaderboard\".\"organizationId\" = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "leaderboard",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "leaderboard",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "metric: LeaderboardMetric",
+        "type_info": {
+          "Custom": {
+            "name": "\"leaderboardMetric\"",
+            "kind": {
+              "Enum": [
+                "money",
+                "sales"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "leaderboard",
+            "name": "metric"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rewards: Json<Vec<LeaderboardReward>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "leaderboard",
+            "name": "rewards"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "currency: OrganizationCurrency",
+        "type_info": {
+          "Custom": {
+            "name": "\"organizationCurrency\"",
+            "kind": {
+              "Enum": [
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "time_zone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "timeZone"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "month!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "first_month!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "current_month!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "month_start!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "month_end!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "lead_id: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "team",
+            "name": "leadId"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "member_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "e50b95b90f494d1ce6bd231f724e16532d2413db3dd66be899f7d1b0e1609f92"
+}

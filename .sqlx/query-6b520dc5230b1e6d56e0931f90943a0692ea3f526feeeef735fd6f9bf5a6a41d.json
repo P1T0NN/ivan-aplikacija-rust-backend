@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM \"organizationRole\"\n        WHERE \"id\" = $1 AND \"organizationId\" = $2 AND NOT \"isOwner\" AND NOT \"isDefault\"\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6b520dc5230b1e6d56e0931f90943a0692ea3f526feeeef735fd6f9bf5a6a41d"
+}

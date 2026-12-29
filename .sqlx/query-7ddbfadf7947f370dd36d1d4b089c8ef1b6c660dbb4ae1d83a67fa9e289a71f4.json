@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1\n            FROM \"newsletterSubscriber\"\n            WHERE \"email\" = lower(btrim($1::text))\n        ) AS \"already_registered!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "already_registered!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7ddbfadf7947f370dd36d1d4b089c8ef1b6c660dbb4ae1d83a67fa9e289a71f4"
+}

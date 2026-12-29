@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organization\".\"id\" AS \"id!\",\n            \"organization\".\"name\" AS \"name!\",\n            \"organization\".\"currency\" AS \"currency!: OrganizationCurrency\",\n            COALESCE((\n                SELECT jsonb_agg(\n                    jsonb_build_object('id', \"team\".\"id\", 'name', \"team\".\"name\")\n                    ORDER BY lower(\"team\".\"name\"), \"team\".\"id\"\n                )\n                FROM \"teamMember\"\n                JOIN \"team\" ON \"team\".\"id\" = \"teamMember\".\"teamId\"\n                WHERE \"teamMember\".\"organizationId\" = \"organization\".\"id\" AND \"teamMember\".\"userId\" = $1\n            ), '[]'::jsonb) AS \"teams!: Json<Vec<SaleTeam>>\",\n            COALESCE((\n                SELECT jsonb_agg(\n                    jsonb_build_object(\n                        'id', \"saleField\".\"id\",\n                        'name', \"saleField\".\"name\",\n                        'type', \"saleField\".\"type\",\n                        'isOptional', \"saleField\".\"isOptional\"\n                    )\n                    ORDER BY \"saleField\".\"position\", \"saleField\".\"id\"\n                )\n                FROM \"saleField\"\n                WHERE \"saleField\".\"organizationId\" = \"organization\".\"id\"\n            ), '[]'::jsonb) AS \"fields!: Json<Vec<SaleField>>\"\n        FROM \"organizationMember\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"organizationMember\".\"organizationId\"\n        WHERE \"organizationMember\".\"userId\" = $1 AND \"organization\".\"archivedAt\" IS NULL\n        ORDER BY lower(\"organization\".\"name\"), \"organization\".\"id\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "currency!: OrganizationCurrency",
+        "type_info": {
+          "Custom": {
+            "name": "\"organizationCurrency\"",
+            "kind": {
+              "Enum": [
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "teams!: Json<Vec<SaleTeam>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "fields!: Json<Vec<SaleField>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "a82745a163fabd8f43b32962e4215cfc144ec58c48786e9100dd1170a370f105"
+}

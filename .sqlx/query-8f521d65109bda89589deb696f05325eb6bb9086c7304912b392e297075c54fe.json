@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT EXISTS (\n                SELECT 1\n                FROM \"organizationJoinRequest\"\n                WHERE \"organizationId\" = $1\n                    AND \"status\" = 'pending'\n            ) AS \"has_pending_join_requests!\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "has_pending_join_requests!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8f521d65109bda89589deb696f05325eb6bb9086c7304912b392e297075c54fe"
+}

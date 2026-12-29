@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"organizationSubscription\" (\"organizationId\", \"stripeCustomerId\", \"createdAt\", \"updatedAt\")\n        VALUES ($1, $2, $3, $3)\n        ON CONFLICT (\"organizationId\") DO UPDATE SET\n            \"stripeCustomerId\" = COALESCE(\"organizationSubscription\".\"stripeCustomerId\", EXCLUDED.\"stripeCustomerId\"),\n            \"updatedAt\" = EXCLUDED.\"updatedAt\"\n        RETURNING \"stripeCustomerId\" AS \"stripe_customer_id!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stripe_customer_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationSubscription\"",
+            "name": "stripeCustomerId"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "44c74e66b03538b6b6e334766264c7949b62c7cfe08dc52fd154c63f6aaf4eae"
+}

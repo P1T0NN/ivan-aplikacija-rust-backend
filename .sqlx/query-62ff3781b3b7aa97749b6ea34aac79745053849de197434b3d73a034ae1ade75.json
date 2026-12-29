@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organization\".\"id\",\n            \"organization\".\"name\",\n            (\"organization\".\"archivedAt\" IS NOT NULL) AS \"is_archived!\"\n        FROM \"organizationMember\"\n        JOIN \"organizationRole\" ON \"organizationRole\".\"id\" = \"organizationMember\".\"roleId\"\n        JOIN \"organization\" ON \"organization\".\"id\" = \"organizationMember\".\"organizationId\"\n        WHERE \"organizationMember\".\"userId\" = $1 AND \"organizationRole\".\"isOwner\"\n        ORDER BY \"organization\".\"archivedAt\" IS NOT NULL, LOWER(\"organization\".\"name\"), \"organization\".\"id\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "is_archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "62ff3781b3b7aa97749b6ea34aac79745053849de197434b3d73a034ae1ade75"
+}

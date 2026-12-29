@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"accountDeletionCode\" (\"userId\", \"codeHash\", \"attempts\", \"expiresAt\", \"createdAt\")\n        VALUES ($1, $2, 0, $3, $4)\n        ON CONFLICT (\"userId\") DO UPDATE SET\n            \"codeHash\" = EXCLUDED.\"codeHash\",\n            \"attempts\" = 0,\n            \"expiresAt\" = EXCLUDED.\"expiresAt\",\n            \"createdAt\" = EXCLUDED.\"createdAt\"\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e295e65ab05cac9603a06bca33ab3fe1270112b4b281147be924350d20f8f22d"
+}

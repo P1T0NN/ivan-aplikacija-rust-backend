@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"acceptedRequest\" AS (\n            UPDATE \"organizationJoinRequest\"\n            SET \"status\" = 'accepted', \"decidedBy\" = $3, \"decidedAt\" = $4\n            WHERE \"id\" = $1 AND \"organizationId\" = $2 AND \"status\" = 'pending'\n            RETURNING \"organizationId\", \"userId\"\n        )\n        INSERT INTO \"organizationMember\" (\"organizationId\", \"userId\", \"roleId\", \"createdAt\")\n        SELECT \"acceptedRequest\".\"organizationId\", \"acceptedRequest\".\"userId\", \"organizationRole\".\"id\", $4\n        FROM \"acceptedRequest\"\n        JOIN \"organizationRole\"\n            ON \"organizationRole\".\"organizationId\" = \"acceptedRequest\".\"organizationId\"\n            AND \"organizationRole\".\"isDefault\"\n        RETURNING \"userId\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "userId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationMember\"",
+            "name": "userId"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2d3bf2311e674b1a5414eb645f04c692909f0ff480613d2e18bad4d5001e54e5"
+}

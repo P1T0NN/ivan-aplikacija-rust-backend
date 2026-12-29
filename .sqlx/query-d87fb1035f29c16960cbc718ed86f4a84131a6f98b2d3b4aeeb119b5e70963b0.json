@@ -1,0 +1,111 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organization\".\"id\",\n            \"organization\".\"name\",\n            \"organization\".\"slug\",\n            \"organization\".\"currency\" AS \"currency: OrganizationCurrency\",\n            \"organization\".\"timeZone\" AS \"time_zone\",\n            \"organization\".\"createdAt\" AS \"created_at\",\n            \"organizationRole\".\"name\" AS \"role_name\"\n        FROM \"organization\"\n        JOIN \"organizationRole\"\n            ON \"organizationRole\".\"id\" = $2\n            AND \"organizationRole\".\"organizationId\" = \"organization\".\"id\"\n        WHERE \"organization\".\"id\" = $1 AND \"organization\".\"archivedAt\" IS NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "currency: OrganizationCurrency",
+        "type_info": {
+          "Custom": {
+            "name": "\"organizationCurrency\"",
+            "kind": {
+              "Enum": [
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "currency"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "time_zone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "timeZone"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "createdAt"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "role_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d87fb1035f29c16960cbc718ed86f4a84131a6f98b2d3b4aeeb119b5e70963b0"
+}

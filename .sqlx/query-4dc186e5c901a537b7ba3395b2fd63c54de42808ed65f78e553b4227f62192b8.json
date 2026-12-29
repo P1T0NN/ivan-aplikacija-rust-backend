@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"saleField\"\n        SET \"name\" = COALESCE(btrim($3::text), \"name\"),\n            \"type\" = COALESCE($4::\"saleFieldType\", \"type\"),\n            \"isOptional\" = COALESCE($5::boolean, \"isOptional\")\n        WHERE \"id\" = $1 AND \"organizationId\" = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        {
+          "Custom": {
+            "name": "\"saleFieldType\"",
+            "kind": {
+              "Enum": [
+                "number",
+                "text",
+                "any"
+              ]
+            }
+          }
+        },
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4dc186e5c901a537b7ba3395b2fd63c54de42808ed65f78e553b4227f62192b8"
+}

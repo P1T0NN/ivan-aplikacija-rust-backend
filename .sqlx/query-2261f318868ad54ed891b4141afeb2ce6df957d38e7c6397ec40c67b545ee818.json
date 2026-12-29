@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM \"job\"\n        WHERE \"status\" = 'success'\n          AND \"finishedAt\" <= CURRENT_TIMESTAMP - INTERVAL '24 hours'\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2261f318868ad54ed891b4141afeb2ce6df957d38e7c6397ec40c67b545ee818"
+}

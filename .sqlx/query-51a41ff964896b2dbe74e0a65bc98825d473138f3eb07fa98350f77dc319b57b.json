@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"sale\" (\"id\", \"organizationId\", \"userId\", \"name\", \"teamId\", \"amount\", \"createdAt\", \"fields\")\n        SELECT $1, $2, \"user\".\"id\", \"user\".\"name\", $4, $5, $6, $7\n        FROM \"user\"\n        WHERE \"user\".\"id\" = $3\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Int8",
+        "Timestamptz",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "51a41ff964896b2dbe74e0a65bc98825d473138f3eb07fa98350f77dc319b57b"
+}

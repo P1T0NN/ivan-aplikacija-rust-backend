@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"teamMember\" (\"teamId\", \"organizationId\", \"userId\", \"createdAt\")\n        SELECT \"team\".\"id\", \"team\".\"organizationId\", \"organizationMember\".\"userId\", $3\n        FROM \"team\"\n        JOIN \"organizationRole\"\n            ON \"organizationRole\".\"organizationId\" = \"team\".\"organizationId\" AND \"organizationRole\".\"isOwner\"\n        JOIN \"organizationMember\" ON \"organizationMember\".\"roleId\" = \"organizationRole\".\"id\"\n        WHERE \"team\".\"leadId\" = $1 AND \"team\".\"organizationId\" = ANY($2)\n        ON CONFLICT (\"teamId\", \"userId\") DO NOTHING\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "UuidArray",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c5c21352c20c2b27bb531fb89b70591df5a7468fa3a08940f6a29ee5aa1bd7c8"
+}

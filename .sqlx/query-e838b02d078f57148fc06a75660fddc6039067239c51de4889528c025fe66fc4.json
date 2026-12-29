@@ -1,0 +1,91 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"organizationInvitation\".\"id\" AS \"id!\",\n            \"organization\".\"id\" AS \"organization_id!\",\n            \"organization\".\"name\" AS \"organization_name!\",\n            \"inviter\".\"name\" AS \"inviter_name!\",\n            \"organizationInvitation\".\"createdAt\" AS \"created_at!\",\n            \"organizationInvitation\".\"expiresAt\" AS \"expires_at!\"\n        FROM \"organizationInvitation\"\n        JOIN \"user\" AS \"caller\" ON \"caller\".\"id\" = $1\n        JOIN \"organization\" ON \"organization\".\"id\" = \"organizationInvitation\".\"organizationId\"\n        JOIN \"user\" AS \"inviter\" ON \"inviter\".\"id\" = \"organizationInvitation\".\"invitedBy\"\n        WHERE lower(\"organizationInvitation\".\"email\") = lower(\"caller\".\"email\")\n            AND \"organizationInvitation\".\"acceptedAt\" IS NULL\n            AND \"organizationInvitation\".\"expiresAt\" > $2\n            AND \"organization\".\"archivedAt\" IS NULL\n            AND NOT EXISTS (\n                SELECT 1 FROM \"organizationMember\"\n                WHERE \"organizationMember\".\"organizationId\" = \"organization\".\"id\"\n                    AND \"organizationMember\".\"userId\" = $1\n            )\n        ORDER BY \"organizationInvitation\".\"createdAt\" DESC, \"organizationInvitation\".\"id\" DESC\n        LIMIT $3 OFFSET $4\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "organization_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "organization_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organization",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "inviter_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "createdAt"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "expires_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationInvitation\"",
+            "name": "expiresAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e838b02d078f57148fc06a75660fddc6039067239c51de4889528c025fe66fc4"
+}

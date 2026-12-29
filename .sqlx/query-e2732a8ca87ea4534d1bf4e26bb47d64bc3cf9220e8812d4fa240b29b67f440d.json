@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT EXISTS (\n            SELECT 1 FROM \"teamMember\"\n            WHERE \"teamId\" = $1 AND \"userId\" = $2\n        ) AS \"target_is_member!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "target_is_member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e2732a8ca87ea4534d1bf4e26bb47d64bc3cf9220e8812d4fa240b29b67f440d"
+}

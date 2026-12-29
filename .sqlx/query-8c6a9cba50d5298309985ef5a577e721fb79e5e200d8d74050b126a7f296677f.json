@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"targetRequest\" AS (\n            SELECT \"id\"\n            FROM \"organizationJoinRequest\"\n            WHERE \"id\" = $1 AND \"userId\" = $2\n        ),\n        \"cancelledRequest\" AS (\n            DELETE FROM \"organizationJoinRequest\"\n            WHERE \"id\" = $1 AND \"userId\" = $2 AND \"status\" = 'pending'\n            RETURNING \"id\"\n        )\n        SELECT EXISTS (SELECT 1 FROM \"cancelledRequest\") AS \"was_cancelled!\"\n        FROM \"targetRequest\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "was_cancelled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8c6a9cba50d5298309985ef5a577e721fb79e5e200d8d74050b126a7f296677f"
+}

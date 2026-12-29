@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"affiliate\"\n        SET \"isActive\" = $2\n        WHERE \"userId\" = $1\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "56cff730c2a6b47b0e4ce9592e34c581560072b2c214004f48bc846f73e6866e"
+}

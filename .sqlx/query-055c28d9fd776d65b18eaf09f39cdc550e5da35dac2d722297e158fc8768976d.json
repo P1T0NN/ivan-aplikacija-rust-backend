@@ -1,0 +1,116 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            \"user\".\"id\" AS \"user_id!: UserId\",\n            \"user\".\"name\" AS \"name!\",\n            \"user\".\"email\" AS \"email!\",\n            \"user\".\"image\" AS \"image\",\n            \"organizationRole\".\"id\" AS \"role_id!\",\n            \"organizationRole\".\"name\" AS \"role_name!\",\n            \"organizationRole\".\"isOwner\" AS \"is_owner!\",\n            \"organizationMember\".\"createdAt\" AS \"joined_at!\"\n        FROM \"organizationMember\"\n        JOIN \"user\" ON \"user\".\"id\" = \"organizationMember\".\"userId\"\n        JOIN \"organizationRole\" ON \"organizationRole\".\"id\" = \"organizationMember\".\"roleId\"\n        WHERE \"organizationMember\".\"organizationId\" = $1\n            AND (\n                $4::text IS NULL\n                OR lower(\"user\".\"name\") LIKE $4\n                OR lower(\"user\".\"email\") LIKE $4\n            )\n        ORDER BY\n            CASE WHEN $5 = 'role' THEN NOT \"organizationRole\".\"isOwner\" END,\n            CASE WHEN $5 = 'role' THEN lower(\"organizationRole\".\"name\") END,\n            CASE WHEN $5 = 'newest' THEN \"organizationMember\".\"createdAt\" END DESC,\n            CASE WHEN $5 = 'oldest' THEN \"organizationMember\".\"createdAt\" END ASC,\n            \"user\".\"name\",\n            \"user\".\"id\"\n        LIMIT $2 OFFSET $3\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "email!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "image",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "image"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "role_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "role_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_owner!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "\"organizationRole\"",
+            "name": "isOwner"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "joined_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"organizationMember\"",
+            "name": "createdAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "055c28d9fd776d65b18eaf09f39cdc550e5da35dac2d722297e158fc8768976d"
+}

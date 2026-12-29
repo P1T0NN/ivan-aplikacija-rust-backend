@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE \"organizationMember\"\n        SET \"roleId\" = $3\n        WHERE \"organizationId\" = $1 AND \"userId\" = $2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dbe26925eedcae5c218ff376fbce9066d59487b3614349a5429ae4a65e39a44f"
+}

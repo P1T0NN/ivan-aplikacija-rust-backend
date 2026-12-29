@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \"user\".\"name\"\n        FROM \"organizationMember\"\n        JOIN \"user\" ON \"user\".\"id\" = \"organizationMember\".\"userId\"\n        WHERE \"organizationMember\".\"organizationId\" = $1 AND \"organizationMember\".\"userId\" = $2\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"user\"",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "de76ceb749bd1419ca19915558e52a7e5d919869b54cfd555624c5fb7bdd21a3"
+}

@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \"team\".\"id\", \"team\".\"name\"\n        FROM \"team\"\n        WHERE \"team\".\"organizationId\" = $1\n            AND EXISTS (SELECT 1 FROM \"sale\" WHERE \"sale\".\"teamId\" = \"team\".\"id\")\n        ORDER BY lower(\"team\".\"name\"), \"team\".\"id\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "team",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "9b5d44aa11c7955073ba6c9d1e4c326220862e26fd70046ca3647fee1f06e040"
+}

@@ -1,0 +1,43 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH \"newRole\" AS (\n            INSERT INTO \"organizationRole\" (\"id\", \"organizationId\", \"name\", \"createdAt\")\n            VALUES ($1, $2, $3, $4)\n            RETURNING \"id\"\n        )\n        INSERT INTO \"organizationRolePermission\" (\"roleId\", \"permission\")\n        SELECT DISTINCT \"newRole\".\"id\", \"permissionList\".\"permission\"\n        FROM \"newRole\", UNNEST($5::\"organizationPermission\"[]) AS \"permissionList\" (\"permission\")\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        {
+          "Custom": {
+            "name": "\"organizationPermission\"[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "\"organizationPermission\"",
+                  "kind": {
+                    "Enum": [
+                      "view_members",
+                      "invite_members",
+                      "remove_members",
+                      "change_member_roles",
+                      "manage_roles",
+                      "edit_organization",
+                      "manage_join_requests",
+                      "view_all_teams",
+                      "view_member_sales",
+                      "delete_member_sales"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e860d16748c2c940f148a3ff15f5f99e9eefbfce48527e3f707a8c47f982ce05"
+}

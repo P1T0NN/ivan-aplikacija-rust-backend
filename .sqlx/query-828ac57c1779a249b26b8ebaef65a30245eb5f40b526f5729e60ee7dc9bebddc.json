@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT \"organizationId\" FROM \"organizationSubscription\" WHERE \"stripeCustomerId\" = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "organizationId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "\"organizationSubscription\"",
+            "name": "organizationId"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "828ac57c1779a249b26b8ebaef65a30245eb5f40b526f5729e60ee7dc9bebddc"
+}

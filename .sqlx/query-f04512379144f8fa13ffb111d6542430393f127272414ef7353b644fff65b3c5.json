@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        DELETE FROM \"organization\"\n        WHERE \"archivedAt\" <= $2::timestamptz - make_interval(days => $1)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f04512379144f8fa13ffb111d6542430393f127272414ef7353b644fff65b3c5"
+}

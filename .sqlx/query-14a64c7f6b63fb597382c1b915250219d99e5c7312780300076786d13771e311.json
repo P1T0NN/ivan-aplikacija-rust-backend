@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        -- $1 bucketKey\n        SELECT \"lockedUntil\", \"expiresAt\"\n        FROM \"ratelimitBucket\"\n        WHERE \"bucketKey\" = $1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lockedUntil",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"ratelimitBucket\"",
+            "name": "lockedUntil"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "expiresAt",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "\"ratelimitBucket\"",
+            "name": "expiresAt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "14a64c7f6b63fb597382c1b915250219d99e5c7312780300076786d13771e311"
+}

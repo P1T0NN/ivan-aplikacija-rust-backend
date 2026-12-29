@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT \"stripeCustomerId\" AS \"stripe_customer_id!\"\n        FROM \"organizationSubscription\"\n        WHERE \"organizationId\" = $1 AND \"stripeCustomerId\" IS NOT NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stripe_customer_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "\"organizationSubscription\"",
+            "name": "stripeCustomerId"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "bd03e3bbf25e687b045253d630498fd252fa976f9a3c4eaa44e45b05266a570c"
+}

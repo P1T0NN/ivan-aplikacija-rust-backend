@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO \"newsletterSubscriber\" (\"email\", \"subscribedAt\", \"unsubscribedAt\")\n        VALUES (lower(btrim($1::text)), $2, $3)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Timestamptz",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "84c03d8b72da11257327a192ad97bbfa17471967033db3b362d081123e6b23d8"
+}
