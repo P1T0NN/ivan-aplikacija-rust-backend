@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use aws_sdk_s3::presigning::PresigningConfig;
-use rust_starting_template::{env_config::R2Config, features::uploads::r2_storage::R2Storage};
+use pulsoup_backend::{env_config::R2Config, features::uploads::r2_storage::R2Storage};
 
 #[tokio::test]
 async fn r2_client_signs_requests_for_the_configured_bucket_and_endpoint() {

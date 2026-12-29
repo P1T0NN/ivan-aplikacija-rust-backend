@@ -1,4 +1,4 @@
-use rust_starting_template::features::emails::utils::{
+use pulsoup_backend::features::emails::utils::{
     generate_email_otp::generate_email_otp, hash_email_otp::hash_email_otp,
 };
 

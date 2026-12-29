@@ -1,4 +1,4 @@
-use rust_starting_template::features::{
+use pulsoup_backend::features::{
     emails::templates::{
         send_organization_invitation_email_template::send_organization_invitation_email_template,
         send_sign_in_code_email_template::send_sign_in_code_email_template,

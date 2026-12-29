@@ -1,7 +1,7 @@
 // Reading a team's and an organization's leaderboard: which sales count for a month, in the organization's time zone, and how members and teams are ranked.
 // Every table used here is a TEMP copy on the test's only connection, so the real tables are never read or changed.
 use chrono::{DateTime, NaiveDate, Utc};
-use rust_starting_template::features::{
+use pulsoup_backend::features::{
     leaderboards::{
         helpers::{
             get_leaderboard_standings::get_leaderboard_standings,

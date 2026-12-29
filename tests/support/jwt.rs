@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode, jwk::JwkSet};
-use rust_starting_template::features::auth::auth_types::JwksCache;
+use pulsoup_backend::features::auth::auth_types::JwksCache;
 use serde_json::{Value, json};
 
 pub const TEST_BETTER_AUTH_URL: &str = "http://better-auth.test";

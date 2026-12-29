@@ -1,6 +1,6 @@
 // What GET /organizations/{organization_id}/members/{user_id} says the caller may do to the member.
 // Every table used here is a TEMP copy on the test's only connection, so the real tables are never read or changed.
-use rust_starting_template::features::{
+use pulsoup_backend::features::{
     organizations::queries::fetch_organization_member::fetch_organization_member, user::user_types::UserId,
 };
 use sqlx::{PgPool, postgres::PgPoolOptions};

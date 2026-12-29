@@ -2,7 +2,7 @@
 // copy on the test's only connection, so the real tables are never read or changed.
 use chrono::{DateTime, TimeDelta, Utc};
 use hmac::{Hmac, KeyInit, Mac};
-use rust_starting_template::{
+use pulsoup_backend::{
     env_config::StripeConfig,
     features::{
         jobs::jobs_types::JobQueue,

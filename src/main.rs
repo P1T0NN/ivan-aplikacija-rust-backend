@@ -2,7 +2,7 @@ use axum::{
     Extension, Router, middleware,
     routing::{get, post},
 };
-use rust_starting_template::features::{
+use pulsoup_backend::features::{
     auth::{auth_middleware::require_rust_api_secret, auth_types::JwksCache},
     health::readiness::readiness,
     leaderboards::leaderboards_routes::leaderboards_routes,
@@ -16,7 +16,7 @@ use rust_starting_template::features::{
     user::{handlers::fetch_users_endpoint::fetch_users_endpoint, user_routes::user_routes},
 };
 
-use rust_starting_template::{
+use pulsoup_backend::{
     crons::spawn_crons, database, env_config::EnvConfig, features::{
         affiliates::handlers::create_affiliate_endpoint::create_affiliate_endpoint, auth::auth_middleware::{require_admin, require_authenticated}, background_queue::{background_queue_types::{BackgroundQueue, BackgroundTask}, utils::run_background_queue_worker::run_background_queue_worker}, jobs::{handlers::test_job_mutation_endpoint::test_job_mutation_endpoint, jobs_types::JobQueue, utils::run_worker::run_worker}, posthog::initialize_posthog::initialize_posthog, ratelimit::ratelimit_types::RateLimitCache,
     }, state::AppState, tasks::spawn_tasks,

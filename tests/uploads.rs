@@ -8,7 +8,7 @@ use axum::{
     routing::put,
 };
 use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
-use rust_starting_template::{
+use pulsoup_backend::{
     env_config::R2Config,
     features::{
         background_queue::background_queue_types::BackgroundQueue,

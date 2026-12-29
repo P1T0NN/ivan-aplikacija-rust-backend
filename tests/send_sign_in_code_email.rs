@@ -5,7 +5,7 @@ use axum::{
     middleware::from_fn_with_state,
     routing::post,
 };
-use rust_starting_template::{
+use pulsoup_backend::{
     features::auth::auth_types::JwksCache,
     features::{
         auth::auth_middleware::require_rust_api_secret,

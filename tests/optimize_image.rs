@@ -2,7 +2,7 @@ use image::{
     ExtendedColorType, ImageEncoder,
     codecs::{jpeg::JpegEncoder, png::PngEncoder},
 };
-use rust_starting_template::features::uploads::{
+use pulsoup_backend::features::uploads::{
     uploads_errors::UploadError, utils::optimize_image::optimize_image,
 };
 

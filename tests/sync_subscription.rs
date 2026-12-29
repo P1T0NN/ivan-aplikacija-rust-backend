@@ -11,7 +11,7 @@ use axum::{
     extract::Path,
     routing::{get, post},
 };
-use rust_starting_template::{
+use pulsoup_backend::{
     env_config::StripeConfig,
     features::{
         stripe::{stripe_client::StripeClient, stripe_types::SubscriptionStatus},

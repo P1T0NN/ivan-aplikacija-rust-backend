@@ -8,7 +8,7 @@ use std::{
 
 use axum::{Form, Json, Router, extract::State, routing::{get, post}};
 use chrono::Utc;
-use rust_starting_template::{
+use pulsoup_backend::{
     env_config::StripeConfig,
     features::{
         organizations::organizations_errors::OrganizationError,

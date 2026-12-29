@@ -2741,6 +2741,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulsoup-backend"
+version = "0.1.0"
+dependencies = [
+ "aws-sdk-s3",
+ "axum",
+ "base64 0.23.1",
+ "chrono",
+ "chrono-tz",
+ "const_format",
+ "deunicode",
+ "dotenvy",
+ "garde",
+ "hmac",
+ "html-escape",
+ "image",
+ "jsonwebtoken",
+ "posthog",
+ "rand 0.10.5",
+ "reqwest",
+ "resend-rs",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "slug",
+ "sqlx",
+ "subtle",
+ "thiserror",
+ "tokio",
+ "tower",
+ "uuid",
+ "webp",
+]
+
+[[package]]
 name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3059,40 +3093,6 @@ dependencies = [
  "signature",
  "spki",
  "zeroize",
-]
-
-[[package]]
-name = "rust-starting-template"
-version = "0.1.0"
-dependencies = [
- "aws-sdk-s3",
- "axum",
- "base64 0.23.1",
- "chrono",
- "chrono-tz",
- "const_format",
- "deunicode",
- "dotenvy",
- "garde",
- "hmac",
- "html-escape",
- "image",
- "jsonwebtoken",
- "posthog",
- "rand 0.10.5",
- "reqwest",
- "resend-rs",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "slug",
- "sqlx",
- "subtle",
- "thiserror",
- "tokio",
- "tower",
- "uuid",
- "webp",
 ]
 
 [[package]]

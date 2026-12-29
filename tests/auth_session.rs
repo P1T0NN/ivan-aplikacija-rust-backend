@@ -8,7 +8,7 @@ use axum::{
     middleware::{from_fn, from_fn_with_state},
     routing::get,
 };
-use rust_starting_template::{
+use pulsoup_backend::{
     features::auth::{
         auth_errors::AuthError,
         auth_middleware::{require_admin, require_authenticated},

@@ -1,5 +1,5 @@
 use chrono::{DateTime, TimeDelta, Utc};
-use rust_starting_template::features::{
+use pulsoup_backend::features::{
     organizations::{
         mutations::create_organization::create_organization, organizations_errors::OrganizationError,
         organizations_config::SUBSCRIPTION_PAYMENTS_ENABLED, organizations_types::OrganizationCurrency,

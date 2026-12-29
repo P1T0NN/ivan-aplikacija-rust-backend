@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use rust_starting_template::features::background_queue::{
+use pulsoup_backend::features::background_queue::{
     background_queue_types::BackgroundQueue,
     utils::{
         fire_and_forget::fire_and_forget, run_background_queue_worker::run_background_queue_worker,

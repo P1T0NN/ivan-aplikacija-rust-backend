@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use rust_starting_template::features::jobs::{
+use pulsoup_backend::features::jobs::{
     jobs_types::JobQueue, mutations::delete_successful_jobs::delete_successful_jobs,
     utils::run_worker::run_worker,
 };

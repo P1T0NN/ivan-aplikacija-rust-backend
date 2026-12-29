@@ -2,7 +2,7 @@
 // SUBSCRIPTION_PAYMENTS_ENABLED says. Every table used here is a TEMP copy on the test's only connection, so the real
 // tables are never read or changed.
 use axum::http::StatusCode;
-use rust_starting_template::{
+use pulsoup_backend::{
     errors::AppError,
     features::{
         auth::auth_types::JwksCache,

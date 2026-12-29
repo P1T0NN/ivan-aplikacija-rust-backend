@@ -2,10 +2,10 @@
 // Every table used here is a TEMP copy on the test's only connection, so the real tables are never read or changed.
 use std::collections::HashMap;
 
-use rust_starting_template::errors::AppError;
-use rust_starting_template::state::AppState;
-use rust_starting_template::utils::time_zones::time_zones_config::DEFAULT_TIME_ZONE;
-use rust_starting_template::features::{
+use pulsoup_backend::errors::AppError;
+use pulsoup_backend::state::AppState;
+use pulsoup_backend::utils::time_zones::time_zones_config::DEFAULT_TIME_ZONE;
+use pulsoup_backend::features::{
     auth::auth_types::JwksCache,
     background_queue::background_queue_types::BackgroundQueue,
     jobs::jobs_types::JobQueue,

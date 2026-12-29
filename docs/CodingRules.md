@@ -176,4 +176,4 @@ Never:
 ## Tests
 
 - All tests go in `/tests/` (e.g. `tests/errors.rs`, `tests/affiliates.rs`). Never in `src/`, no `#[cfg(test)]` modules.
-- Tests import from the library crate: `use rust_starting_template::...`. Anything a test needs must be `pub` and exported from `src/lib.rs`.
+- Tests import from the library crate: `use pulsoup_backend::...`. Anything a test needs must be `pub` and exported from `src/lib.rs`.

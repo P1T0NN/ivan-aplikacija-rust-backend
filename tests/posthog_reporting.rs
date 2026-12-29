@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use axum::{http::StatusCode, response::IntoResponse};
-use rust_starting_template::{
+use pulsoup_backend::{
     errors::AppError,
     features::jobs::{jobs_types::JobQueue, utils::run_worker::run_worker},
 };

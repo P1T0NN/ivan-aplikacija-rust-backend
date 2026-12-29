@@ -4,7 +4,7 @@ use axum::{
     http::{Request, StatusCode},
     routing::post,
 };
-use rust_starting_template::{
+use pulsoup_backend::{
     features::auth::auth_types::JwksCache,
     errors::AppError,
     features::{

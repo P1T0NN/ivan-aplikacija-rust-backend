@@ -1,7 +1,7 @@
 // Creating, listing, updating and deleting teams, who may see them (view_all_teams), their members (list, add, remove, leave), transferring the lead, and the rules that protect the lead:
 // a team lead can't leave the organization, be removed from it, or delete their account until the team has a new lead.
 // Every table used here is a TEMP copy on the test's only connection, so the real tables are never read or changed.
-use rust_starting_template::{
+use pulsoup_backend::{
     features::{
         auth::auth_types::JwksCache,
         background_queue::background_queue_types::BackgroundQueue,

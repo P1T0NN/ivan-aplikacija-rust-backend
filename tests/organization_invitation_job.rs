@@ -5,7 +5,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     routing::post,
 };
-use rust_starting_template::features::{
+use pulsoup_backend::features::{
     jobs::{jobs_types::JobQueue, utils::run_worker::run_worker},
     organizations::mutations::create_organization_invitation::create_organization_invitation,
     translations::translations_types::Locale,

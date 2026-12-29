@@ -3,7 +3,7 @@ use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
-use rust_starting_template::errors::{AppError, FieldError};
+use pulsoup_backend::errors::{AppError, FieldError};
 use serde_json::json;
 
 async fn body(e: AppError) -> (StatusCode, serde_json::Value, Response) {
