@@ -15,7 +15,7 @@ use rust_starting_template::{
         auth_types::AuthenticatedUser,
         helpers::{get_session_user::get_session_user, get_session_user_id::get_session_user_id},
     },
-    features::background_queue::background_queue_types::BackgroundQueue,
+    features::{background_queue::background_queue_types::BackgroundQueue, jobs::jobs_types::JobQueue},
     state::AppState,
 };
 use support::jwt::{TEST_KID, claims_for, now, sign, sign_with_kid, test_jwks_cache, token_for};
@@ -23,14 +23,18 @@ use tower::ServiceExt;
 
 // The pool points at a closed port: nothing in the JWT check touches the database.
 fn state() -> AppState {
+    let db = sqlx::PgPool::connect_lazy("postgres://localhost:1/none").unwrap();
+    let jobs = JobQueue::new(db.clone());
     AppState {
-        db: sqlx::PgPool::connect_lazy("postgres://localhost:1/none").unwrap(),
+        db,
         jwks: test_jwks_cache(),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
+        jobs,
         r2: None,
         resend: resend_rs::Resend::new("re_test"),
         resend_from_email: "test@example.test".into(),
+        stripe: None,
         rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
     }
 }

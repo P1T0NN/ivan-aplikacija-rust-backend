@@ -4,6 +4,7 @@ use crate::{
     errors::AppResult,
     features::{
         auth::auth_types::AuthenticatedUser,
+        organizations::organizations_config::SUBSCRIPTION_PAYMENTS_ENABLED,
         ratelimit::{mutations::consume_ratelimit::consume_ratelimit, ratelimit_config::REQUEST_ACCOUNT_DELETION_CODE},
         user::{mutations::request_account_deletion_code::request_account_deletion_code, user_types::RequestAccountDeletionCodeRequest},
         validation::validation_types::ValidatedJson,
@@ -25,7 +26,7 @@ pub async fn request_account_deletion_code_endpoint(
         return Err(error.into());
     }
 
-    request_account_deletion_code(&state, &caller.user_id, payload.locale).await?;
+    request_account_deletion_code(&state, &caller.user_id, payload.locale, SUBSCRIPTION_PAYMENTS_ENABLED).await?;
 
     Ok(StatusCode::NO_CONTENT)
 }

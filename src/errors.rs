@@ -70,6 +70,11 @@ pub enum AppError {
     #[error("{0}")]
     Conflict(String),
 
+    /// The organization isn't paid for, so nobody can open it. Has its own status and code (423, "organization_locked"), so
+    /// the frontend can tell it apart from "forbidden" and "not found". Never says why: members must not learn it is about money.
+    #[error("this organization is temporarily unavailable")]
+    OrganizationLocked,
+
     #[error("too many requests")]
     RateLimited { retry_after_secs: u64 },
 
@@ -108,6 +113,7 @@ impl AppError {
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
+            Self::OrganizationLocked => StatusCode::LOCKED,
             Self::RateLimited { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::ServiceUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
@@ -124,6 +130,7 @@ impl AppError {
             Self::Forbidden => "forbidden",
             Self::NotFound(_) => "not_found",
             Self::Conflict(_) => "conflict",
+            Self::OrganizationLocked => "organization_locked",
             Self::RateLimited { .. } => "rate_limited",
             Self::ServiceUnavailable(_) => "service_unavailable",
             Self::Internal(_) => "internal",

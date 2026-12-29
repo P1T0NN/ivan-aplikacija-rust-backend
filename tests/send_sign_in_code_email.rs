@@ -10,6 +10,7 @@ use rust_starting_template::{
     features::{
         auth::auth_middleware::require_rust_api_secret,
         background_queue::background_queue_types::BackgroundQueue,
+        jobs::jobs_types::JobQueue,
         resend::handlers::send_sign_in_code_email_endpoint::send_sign_in_code_email_endpoint,
     },
     state::AppState,
@@ -22,14 +23,18 @@ const RUST_API_SECRET: &str = "test-rust-api-secret-at-least-32-chars";
 // Same route and middleware as main.rs. None of these tests reach Resend: each request is
 // rejected by the secret check or by validation before any email is sent.
 fn app() -> Router {
+    let db = sqlx::PgPool::connect_lazy("postgres://localhost:1/none").unwrap();
+    let jobs = JobQueue::new(db.clone());
     let state = AppState {
-        db: sqlx::PgPool::connect_lazy("postgres://localhost:1/none").unwrap(),
+        db,
         jwks: JwksCache::new("http://127.0.0.1:1".into()),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
+        jobs,
         r2: None,
         resend: resend_rs::Resend::new("re_test"),
         resend_from_email: "test@example.test".into(),
+        stripe: None,
         rust_api_secret: RUST_API_SECRET.into(),
     };
     Router::new()

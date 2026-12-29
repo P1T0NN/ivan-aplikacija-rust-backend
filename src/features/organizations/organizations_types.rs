@@ -5,6 +5,7 @@ use uuid::Uuid;
 use garde::Validate;
 
 use crate::features::{
+    subscriptions::subscriptions_types::{LockReason, LocksAtReason, NewOrganizationAccess},
     translations::translations_types::Locale, user::user_types::UserId,
     validation::utils::validate_slug::validate_slug,
 };
@@ -313,8 +314,7 @@ pub struct OrganizationInvitation {
 }
 
 // One item of "my organizations": an organization plus the logged-in user's role in it.
-// Filled by query_as! in fetch_my_organizations.rs, which matches the query's column aliases to the field names
-// (no FromRow or #[sqlx(...)] needed). Serialize: the endpoint sends it to the client as JSON.
+// Built in fetch_my_organizations.rs, from its query and from what get_users_subscription_access says. Serialize: the endpoint sends it to the client as JSON.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MyOrganization {
@@ -328,7 +328,16 @@ pub struct MyOrganization {
     // Both null for an active organization. For an archived (deleted) one, which only its owner sees in this list:
     // when it was archived, and when the daily cron deletes it for good unless the owner restores it first.
     pub archived_at: Option<DateTime<Utc>>,
-    pub deletes_at: Option<DateTime<Utc>>
+    pub deletes_at: Option<DateTime<Utc>>,
+    // True: it isn't paid for, so nobody can open it. Always false for an archived one, and while payments are off.
+    pub is_locked: bool,
+    // For the text members see on a locked one: "Contact {ownerName}".
+    pub owner_name: Option<String>,
+    // Only for the owner, null for everyone else: members must not learn that it is about money.
+    // Why it is locked, and when and why an open one will lock if nobody pays (the last two are always null together).
+    pub lock_reason: Option<LockReason>,
+    pub locks_at: Option<DateTime<Utc>>,
+    pub locks_at_reason: Option<LocksAtReason>
 }
 pub type MyOrganizations = Vec<MyOrganization>;
 
@@ -352,14 +361,16 @@ pub struct OrganizationDetails {
     pub permissions: OrganizationPermissions
 }
 
-// What fetch_my_organizations returns: one page of organizations, the total, and the two yes/no flags.
+// What fetch_my_organizations returns: one page of organizations, the total, the two yes/no flags, and what the
+// user's next organization would get.
 // Named fields instead of a tuple, so the two bools can't be mixed up. Not sent as JSON itself: the endpoint
 // copies it into FetchMyOrganizationsResponse together with the pagination fields.
 pub struct MyOrganizationsPage {
     pub organizations: MyOrganizations,
     pub total: i64,
     pub has_pending_join_request: bool,
-    pub has_pending_invitation: bool
+    pub has_pending_invitation: bool,
+    pub new_organization_access: NewOrganizationAccess
 }
 
 // The query string of GET /organizations?page=1.
@@ -377,6 +388,9 @@ pub struct FetchMyOrganizationsQuery {
 // The same on every page. The requests themselves are listed by GET /me/join-requests.
 // `has_pending_invitation`: true if someone invited the caller's email to an organization and the caller can still
 // accept it (not expired, organization not deleted, not already a member). Listed by GET /me/invitations.
+// `new_organization_access`: what the next organization the caller creates would get, so the app can say it before they
+// create one. The same on every page. Only a preview: POST /organizations decides.
+// `trial_in_days`: how long a free trial lasts (ORGANIZATION_TRIAL_IN_DAYS), so the app doesn't keep its own copy.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FetchMyOrganizationsResponse {
@@ -385,7 +399,9 @@ pub struct FetchMyOrganizationsResponse {
     pub page_size: i64,
     pub next_page: Option<i32>,
     pub has_pending_join_request: bool,
-    pub has_pending_invitation: bool
+    pub has_pending_invitation: bool,
+    pub new_organization_access: NewOrganizationAccess,
+    pub trial_in_days: i64
 }
 
 // The JSON body of POST /organizations/{organization_id}/transfer-ownership: { "userId": "..." }, the member who becomes owner.
@@ -428,6 +444,17 @@ pub struct CreateOrganizationRequest {
     pub time_zone: Option<Tz>
 }
 
+// The response of POST /organizations: the new organization's id, and if it has to be paid for before anyone can open it.
+// `needs_payment` is false if payments are off, or if the organization got the user's free trial.
+// `trial_ends_at`: when that trial ends. None if it got no trial: payments are off, or `needs_payment` is true.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateOrganizationResponse {
+    pub organization_id: Uuid,
+    pub needs_payment: bool,
+    pub trial_ends_at: Option<DateTime<Utc>>,
+}
+
 // The JSON body of PATCH /organizations/{organization_id}: { "name": "..." }. Only the name can change; the slug never does.
 // Same rules as CreateOrganizationRequest, so a renamed organization follows the same naming rules as a new one:
 // 2 to 57 characters (`chars` counts characters, not bytes), and custom(validate_slug): letters, digits, spaces and
@@ -451,6 +478,17 @@ pub struct CreateOrganizationInvitationRequest {
     #[serde(default)]
     #[garde(skip)]
     pub locale: Locale
+}
+
+// The payload of the "invite_user_by_email" job, saved as JSON in "job"."payload" by create_organization_invitation
+// and read back by dispatch_job. `email` is what the inviter typed: it may belong to no account.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InviteUserByEmailJob {
+    pub inviter_id: UserId,
+    pub organization_id: Uuid,
+    pub email: String,
+    pub locale: Locale,
 }
 
 // The JSON body of POST /organizations/join: { "joinCode": "K7QM4XPA" }, the code an owner shared.

@@ -13,7 +13,8 @@ use crate::{
 
 // The caller reads one page of the invitations sent to their email that they can still accept, newest first,
 // and the total number of them. Only invitations that are not accepted, not expired, from an organization that is
-// not deleted, and that the caller is not already a member of: everything in this list can be accepted.
+// not deleted, and that the caller is not already a member of: everything in this list can be accepted,
+// except while its organization is locked because it isn't paid for. It stays in the list, and works again after that.
 pub async fn fetch_my_organization_invitations(
     db: &PgPool,
     caller_id: &UserId,

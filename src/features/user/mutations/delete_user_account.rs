@@ -6,6 +6,8 @@ use crate::{
         audit_logs::mutations::record_audit_event::record_audit_event,
         background_queue::{background_queue_types::BackgroundQueue, utils::fire_and_forget::fire_and_forget},
         emails::utils::hash_email_otp::hash_email_otp,
+        organizations::helpers::give_teams_to_owner::give_teams_to_owner,
+        subscriptions::helpers::get_locked_organization_ids::get_locked_organization_ids,
         user::{user_config::ACCOUNT_DELETION_CODE_MAX_ATTEMPTS, user_errors::UserError, user_types::UserId},
     },
 };
@@ -23,15 +25,20 @@ use crate::{
 // refuses the delete then, and nothing is deleted, not even the archived organizations.
 // LeadsTeams if the caller leads a team in an active organization (checked again here, because they can become
 // a lead after asking for the code). Nothing is deleted then.
-// Teams the caller leads in someone else's archived organization go to that organization's owner, so they always
-// have a lead ("leadId" can't be NULL) if the organization is restored.
+// Teams the caller leads in someone else's archived or locked (not paid for) organization go to that organization's owner,
+// so they always have a lead ("leadId" can't be NULL) if the organization is opened again.
+// `payments_enabled` is SUBSCRIPTION_PAYMENTS_ENABLED, passed in so the tests can check both.
 // Records a "user.deleted" audit event after the change.
 pub async fn delete_user_account(
     db: &PgPool,
     background_queue: BackgroundQueue,
     caller_id: &UserId,
     code: &str,
+    payments_enabled: bool,
 ) -> Result<(), UserError> {
+    // Read before the transaction starts, so this request never needs two database connections at once.
+    let locked_ids = get_locked_organization_ids(db, caller_id, payments_enabled).await?;
+
     // Everything happens in one transaction. The code's row is locked (FOR UPDATE) until the commit, so two
     // requests at the same time can't both use the same attempt: the second one waits for the first to finish.
     let mut transaction = db.begin().await?;
@@ -93,7 +100,7 @@ pub async fn delete_user_account(
     // 3. The caller must not lead any team.
     // Checks whether the caller is the lead ("leadId") of a team in any organization that is not archived
     // ("archivedAt" is NULL). Teams in archived organizations are skipped: nobody can open those to change the lead,
-    // so they must not block the account (step 5 gives them a new lead). Changes nothing.
+    // so they must not block the account (step 5 gives them a new lead). The same for teams in locked organizations ($2). Changes nothing.
     // Returns true if they lead at least one such team, false if none. Err(sqlx::Error) if the database call fails.
     // `!` tells sqlx EXISTS(...) is never NULL, so the value is `bool`, not `Option<bool>`.
     let leads_teams = sqlx::query_scalar!(
@@ -104,9 +111,11 @@ pub async fn delete_user_account(
             JOIN "organization" ON "organization"."id" = "team"."organizationId"
             WHERE "team"."leadId" = $1
                 AND "organization"."archivedAt" IS NULL
+                AND "organization"."id" <> ALL($2)
         ) AS "leads!"
         "#,
-        caller_id.0
+        caller_id.0,
+        &locked_ids
     )
     .fetch_one(&mut *transaction)
     .await?;
@@ -137,48 +146,24 @@ pub async fn delete_user_account(
     .await?;
 
     // 5. Give the caller's remaining teams a new lead: the owner of the organization the team is in.
-    // Only teams in other people's archived organizations are left here (step 3 refused active ones, step 4 deleted
-    // the caller's own).
-    // The lead must be a member of the team, so this first adds each owner to the teams the caller leads there.
-    // Inserts one row into "teamMember" per team, and skips teams the owner is already in.
-    // Returns the number of added rows (not used). Err(sqlx::Error) if the database call fails.
-    sqlx::query!(
+    // Only teams in other people's archived or locked organizations are left here (step 3 refused all others, step 4
+    // deleted the caller's own archived ones).
+    // Reads the ids of the archived organizations in which the caller leads a team. Changes nothing.
+    // Returns a Vec of ids, empty if there are none. Err(sqlx::Error) if the database call fails.
+    let archived_ids = sqlx::query_scalar!(
         r#"
-        INSERT INTO "teamMember" ("teamId", "organizationId", "userId", "createdAt")
-        SELECT "team"."id", "team"."organizationId", "organizationMember"."userId", $2
+        SELECT DISTINCT "organization"."id"
         FROM "team"
         JOIN "organization" ON "organization"."id" = "team"."organizationId"
-        JOIN "organizationRole"
-            ON "organizationRole"."organizationId" = "team"."organizationId" AND "organizationRole"."isOwner"
-        JOIN "organizationMember" ON "organizationMember"."roleId" = "organizationRole"."id"
         WHERE "team"."leadId" = $1 AND "organization"."archivedAt" IS NOT NULL
-        ON CONFLICT ("teamId", "userId") DO NOTHING
-        "#,
-        caller_id.0,
-        clock_now()
-    )
-    .execute(&mut *transaction)
-    .await?;
-
-    // Makes the organization's owner the lead of every team the caller leads in an archived organization.
-    // Changes "leadId" of those teams. Returns the number of changed teams (not used).
-    // Err(sqlx::Error) if the database call fails.
-    sqlx::query!(
-        r#"
-        UPDATE "team"
-        SET "leadId" = "organizationMember"."userId"
-        FROM "organization"
-        JOIN "organizationRole"
-            ON "organizationRole"."organizationId" = "organization"."id" AND "organizationRole"."isOwner"
-        JOIN "organizationMember" ON "organizationMember"."roleId" = "organizationRole"."id"
-        WHERE "organization"."id" = "team"."organizationId"
-            AND "organization"."archivedAt" IS NOT NULL
-            AND "team"."leadId" = $1
         "#,
         caller_id.0
     )
-    .execute(&mut *transaction)
+    .fetch_all(&mut *transaction)
     .await?;
+
+    let closed_ids = [archived_ids, locked_ids].concat();
+    give_teams_to_owner(&mut transaction, caller_id, &closed_ids).await?;
 
     // 6. Delete the account.
     // Deletes the caller's row from Better Auth's "user" table. Every row that references it with

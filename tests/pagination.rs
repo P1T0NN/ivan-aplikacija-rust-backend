@@ -9,6 +9,7 @@ use rust_starting_template::{
     errors::AppError,
     features::{
         background_queue::background_queue_types::BackgroundQueue,
+        jobs::jobs_types::JobQueue,
         pagination::{
             pagination_config::PAGINATION_CONFIG,
             utils::{
@@ -142,6 +143,7 @@ async fn validated_json_rejects_an_invalid_page_before_the_handler_runs() {
 async fn offset_users_handler_returns_the_page_size_and_next_page() {
     let page_size = PAGINATION_CONFIG.max_page_size;
     let db = user_test_pool(page_size + 1).await;
+    let jobs = JobQueue::new(db.clone());
     let app = Router::new()
         .route("/admin/users", post(fetch_users_endpoint))
         .with_state(AppState {
@@ -149,9 +151,11 @@ async fn offset_users_handler_returns_the_page_size_and_next_page() {
             jwks: JwksCache::new("http://127.0.0.1:1".into()),
             ratelimit_cache: Default::default(),
             background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
+            jobs,
             r2: None,
             resend: resend_rs::Resend::new("re_test"),
             resend_from_email: "test@example.test".into(),
+            stripe: None,
             rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
         });
     for (page, rows, next_page) in [(1, page_size as usize, json!(2)), (2, 1, Value::Null)] {

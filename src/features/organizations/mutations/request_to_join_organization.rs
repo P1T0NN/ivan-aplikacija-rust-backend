@@ -3,18 +3,24 @@ use uuid::Uuid;
 
 use crate::{
     clock::clock_utils::clock_now,
-    features::{organizations::organizations_errors::OrganizationError, user::user_types::UserId},
+    features::{
+        organizations::organizations_errors::OrganizationError,
+        subscriptions::helpers::check_organization_locked::check_organization_locked, user::user_types::UserId,
+    },
 };
 
 // The logged-in user (the caller) asks to join the organization whose join code they typed.
 // Saves a pending join request; a member with 'manage_join_requests' later accepts or declines it.
 // JoinCodeNotFound if no organization has this code, AlreadyMember if the caller is already in it,
-// JoinRequestAlreadyPending if the caller already has a request there that nobody decided yet.
+// JoinRequestAlreadyPending if the caller already has a request there that nobody decided yet,
+// Locked if the organization isn't paid for.
+// `payments_enabled` is SUBSCRIPTION_PAYMENTS_ENABLED, passed in so the tests can check both.
 // Returns nothing: the endpoint answers 201 Created.
 pub async fn request_to_join_organization(
     db: &PgPool,
     caller_id: &UserId,
     join_code: &str,
+    payments_enabled: bool,
 ) -> Result<(), OrganizationError> {
     // Codes are stored in uppercase; "k7qm4xpa" typed by hand still finds "K7QM4XPA".
     let join_code = join_code.trim().to_uppercase();
@@ -49,6 +55,12 @@ pub async fn request_to_join_organization(
 
     if organization.is_member {
         return Err(OrganizationError::AlreadyMember);
+    }
+
+    let is_locked = check_organization_locked(db, organization.id, payments_enabled).await?;
+
+    if is_locked {
+        return Err(OrganizationError::Locked);
     }
 
     // 2. Save the request.

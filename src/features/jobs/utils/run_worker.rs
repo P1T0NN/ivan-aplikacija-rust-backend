@@ -1,12 +1,20 @@
 use chrono::{Duration, TimeDelta};
+use resend_rs::Resend;
 
 use crate::{
     clock::clock_utils::clock_now, features::jobs::{jobs_config::JOBS_CONFIG, jobs_errors::JobError, jobs_types::JobQueue, utils::{dispatch_job::dispatch_job, enqueue_job::enqueue_job}},
 };
 use crate::features::posthog::utils::posthog_report_failed_job::posthog_report_failed_job;
+use crate::features::stripe::stripe_client::StripeClient;
 
+// `resend` and `resend_from_email` are for the jobs that send emails, `stripe` is for the one that reads subscriptions.
+// Don't pass the whole AppState here: it holds a sender of the background queue, and this worker never ends, so on
+// shutdown main would wait forever for that queue to close.
 pub async fn run_worker(
-    jobs: JobQueue
+    jobs: JobQueue,
+    resend: Resend,
+    resend_from_email: String,
+    stripe: Option<StripeClient>,
 ) -> Result<(), JobError> {
     println!("[job worker] Started. Checking Postgres for ready jobs.");
 
@@ -139,7 +147,7 @@ pub async fn run_worker(
                     }
                 }
 
-                match dispatch_job(&mut tx, &job.id, &job.job_type, &job.payload).await {
+                match dispatch_job(&mut tx, &resend, &resend_from_email, stripe.as_ref(), &job.id, &job.job_type, &job.payload).await {
                     Ok(_) => {
                         // Marks the job successful if the original attempt is still running, records its finish time, clears its claim, and reports the number of rows updated.
                         let mark_job_success = sqlx::query!(

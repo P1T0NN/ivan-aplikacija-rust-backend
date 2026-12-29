@@ -4,6 +4,7 @@ use crate::{
     errors::AppResult,
     features::{
         auth::auth_types::AuthenticatedUser,
+        organizations::organizations_config::SUBSCRIPTION_PAYMENTS_ENABLED,
         ratelimit::{mutations::consume_ratelimit::consume_ratelimit, ratelimit_config::DELETE_USER_ACCOUNT},
         user::{mutations::delete_user_account::delete_user_account, user_types::DeleteUserAccountRequest},
         validation::validation_types::ValidatedJson,
@@ -30,7 +31,14 @@ pub async fn delete_user_account_endpoint(
 
     // `state.background_queue` is given away (moved): the mutation hands it to fire_and_forget,
     // and nothing below uses it anymore. `state.db` is only borrowed.
-    delete_user_account(&state.db, state.background_queue, &caller.user_id, &payload.code).await?;
+    delete_user_account(
+        &state.db,
+        state.background_queue,
+        &caller.user_id,
+        &payload.code,
+        SUBSCRIPTION_PAYMENTS_ENABLED,
+    )
+    .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }

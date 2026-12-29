@@ -44,8 +44,7 @@ pub async fn fetch_organization_leaderboard(
 
     // 3. Read the page, plus the caller's own teams if they are on another page.
     let can_view_all_teams = caller_membership.has_permission(OrganizationPermission::ViewAllTeams);
-    let rows =
-        get_team_standings(db, organization_id, caller_id, can_view_all_teams, &leaderboard, limit, offset).await?;
+    let rows = get_team_standings(db, organization_id, caller_id, can_view_all_teams, &leaderboard, limit, offset).await?;
 
     // 4. The caller's teams go in `your_teams`, and every row of this page in `standings`. A team can be in both.
     let mut standings = Vec::new();

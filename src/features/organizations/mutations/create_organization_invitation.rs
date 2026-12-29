@@ -1,34 +1,37 @@
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
+    clock::clock_utils::clock_now,
     features::{
-        background_queue::{background_queue_types::BackgroundTask, utils::fire_and_forget::fire_and_forget},
+        jobs::{
+            jobs_config::INVITE_USER_BY_EMAIL_JOB, jobs_errors::JobError, jobs_types::JobQueue,
+            utils::enqueue_job::enqueue_job,
+        },
         organizations::{
-            helpers::{
-                invite_user_by_email::invite_user_by_email,
-                require_organization_permission::require_organization_permission,
-            },
+            helpers::require_organization_permission::require_organization_permission,
             organizations_errors::OrganizationError,
-            organizations_types::OrganizationPermission,
+            organizations_types::{InviteUserByEmailJob, OrganizationPermission},
         },
         translations::translations_types::Locale,
         user::user_types::UserId,
     },
-    state::AppState,
 };
 
 // The caller invites someone to the organization by typing an email address.
 // Only users who already have an account on the platform get an invitation. The caller is never told whether
 // that email has an account or already has an invitation: the answer is the same either way.
 // To keep even the answer's timing the same, only the permission check happens here; looking up the email,
-// saving the invitation and sending the email run afterwards on the background queue (fire_and_forget).
+// saving the invitation and sending the email run afterwards as a job (invite_user_by_email).
+// The job is saved in Postgres, so it survives a restart, and it is tried again if the email can't be sent.
 // NotAMember if the caller is not a member, InsufficientRole without invite_members, AlreadyMember if a member of
 // this organization already uses that email (safe to say: it is about this organization, not the platform). Anything after that is
-// never reported to the caller; failures in the background are written to the server log.
-// Takes `state` and `caller_id` by value (owned, not borrowed): the background task runs after the request has
-// finished, so it must own what it uses. The endpoint gives them away, since it doesn't need them after this call.
+// never reported to the caller: failures are saved on the job ("lastError"), and PostHog gets a report if every attempt fails.
+// InvitationJob if the job could not be saved: then nothing will be sent, so the caller must know.
+// Takes `caller_id` and `email` by value (owned, not borrowed), because they are moved into the job's payload.
 pub async fn create_organization_invitation(
-    state: AppState,
+    db: &PgPool,
+    jobs: &JobQueue,
     caller_id: UserId,
     organization_id: Uuid,
     email: String,
@@ -36,7 +39,7 @@ pub async fn create_organization_invitation(
 ) -> Result<(), OrganizationError> {
     // 1. The caller must be a member with the invite_members permission.
     // This one is safe to answer: it only tells the caller about themselves.
-    require_organization_permission(&state.db, &caller_id, organization_id, OrganizationPermission::InviteMembers).await?;
+    require_organization_permission(db, &caller_id, organization_id, OrganizationPermission::InviteMembers).await?;
 
     // 2. The email must not belong to someone who is already a member of this organization.
     // This one is safe to answer too: it only says who is in *this* organization (members can already see each other),
@@ -56,28 +59,28 @@ pub async fn create_organization_invitation(
         organization_id,
         email
     )
-    .fetch_one(&state.db)
+    .fetch_one(db)
     .await?;
 
     if is_already_member {
         return Err(OrganizationError::AlreadyMember);
     }
 
-    // 3. Do the rest in the background, so the answer takes the same time whether or not the email has an account.
-    // `async move` moves `state`, `caller_id` and `email` into the task, so the task owns them: no copies are made.
-    // The queue handle is taken out first, because after the move `state` belongs to the task.
-    // Cloning a BackgroundQueue only makes another handle to the same queue (fire_and_forget needs its own).
-    let background_queue = state.background_queue.clone();
+    // 3. Save a job that does the rest, so the answer takes the same time whether or not the email has an account.
+    let job = InviteUserByEmailJob { inviter_id: caller_id, organization_id, email, locale };
 
-    let task: BackgroundTask = Box::pin(async move {
-        let invite = invite_user_by_email(&state, &caller_id, organization_id, &email, locale).await;
+    // Turns the struct into the JSON that is saved in the job's "payload" column.
+    let payload = match serde_json::to_value(job) {
+        Ok(payload) => payload,
+        Err(error) => return Err(OrganizationError::InvitationJob(JobError::Payload(error))),
+    };
 
-        if let Err(error) = invite {
-            eprintln!("Failed to send an invitation to organization {organization_id}: {error}");
-        }
-    });
+    // None, None: a new job, not a failed attempt of an existing one. clock_now(): run it as soon as possible.
+    let saved_job = enqueue_job(jobs, None, None, INVITE_USER_BY_EMAIL_JOB.to_string(), payload, clock_now()).await;
 
-    fire_and_forget(background_queue, task);
+    if let Err(error) = saved_job {
+        return Err(OrganizationError::InvitationJob(error));
+    }
 
     Ok(())
 }

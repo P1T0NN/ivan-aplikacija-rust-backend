@@ -5,6 +5,7 @@ use rust_starting_template::{
     features::{
         auth::auth_types::JwksCache,
         background_queue::background_queue_types::BackgroundQueue,
+        jobs::jobs_types::JobQueue,
         emails::utils::hash_email_otp::hash_email_otp,
         organizations::{
             mutations::{leave_organization::leave_organization, remove_organization_member::remove_organization_member},
@@ -49,12 +50,12 @@ async fn team_lead_can_leave_only_after_transferring_the_lead() {
     let db = team_test_pool().await;
     let lead = UserId("lead".into());
 
-    let refused = leave_organization(&db, &lead, ORGANIZATION).await;
+    let refused = leave_organization(&db, &lead, ORGANIZATION, false).await;
     assert!(matches!(refused, Err(OrganizationError::TeamLeadTransferRequired)), "{refused:?}");
     assert_eq!(member_count(&db).await, 3);
 
     make_member_the_lead(&db).await;
-    leave_organization(&db, &lead, ORGANIZATION).await.unwrap();
+    leave_organization(&db, &lead, ORGANIZATION, false).await.unwrap();
     assert_eq!(member_count(&db).await, 2);
 }
 
@@ -98,15 +99,15 @@ async fn team_lead_can_delete_their_account_only_after_transferring_the_lead() {
     let lead = UserId("lead".into());
     let state = test_state(db.clone());
 
-    let refused = request_account_deletion_code(&state, &lead, Locale::default()).await;
+    let refused = request_account_deletion_code(&state, &lead, Locale::default(), false).await;
     assert!(matches!(refused, Err(UserError::LeadsTeams)), "{refused:?}");
 
-    let refused = delete_user_account(&db, state.background_queue.clone(), &lead, CODE).await;
+    let refused = delete_user_account(&db, state.background_queue.clone(), &lead, CODE, false).await;
     assert!(matches!(refused, Err(UserError::LeadsTeams)), "{refused:?}");
     assert_eq!(user_count(&db).await, 3);
 
     make_member_the_lead(&db).await;
-    delete_user_account(&db, state.background_queue, &lead, CODE).await.unwrap();
+    delete_user_account(&db, state.background_queue, &lead, CODE, false).await.unwrap();
     assert_eq!(user_count(&db).await, 2);
 }
 
@@ -118,25 +119,25 @@ async fn led_teams_lists_the_teams_that_block_account_deletion() {
     create_team(&db, &owner, ORGANIZATION, "Support".into(), None).await.unwrap();
     create_team(&db, &owner, ORGANIZATION, "sales".into(), None).await.unwrap();
 
-    let teams = fetch_my_led_teams(&db, &lead).await.unwrap();
+    let teams = fetch_my_led_teams(&db, &lead, false).await.unwrap();
     assert_eq!(teams.len(), 1);
     assert_eq!((teams[0].id, teams[0].name.as_str()), (TEAM, "Team"));
     assert_eq!((teams[0].organization_id, teams[0].organization_name.as_str()), (ORGANIZATION, "Test"));
 
-    let teams = fetch_my_led_teams(&db, &owner).await.unwrap();
+    let teams = fetch_my_led_teams(&db, &owner, false).await.unwrap();
     let names: Vec<_> = teams.iter().map(|team| team.name.as_str()).collect();
     assert_eq!(names, vec!["sales", "Support"]);
 
     // Being in a team is not leading it. After a transfer the team moves to the new lead's list.
-    assert!(fetch_my_led_teams(&db, &member).await.unwrap().is_empty());
+    assert!(fetch_my_led_teams(&db, &member, false).await.unwrap().is_empty());
     let queue = test_state(db.clone()).background_queue;
     transfer_team_lead(&db, queue, &lead, ORGANIZATION, TEAM, &member).await.unwrap();
-    assert!(fetch_my_led_teams(&db, &lead).await.unwrap().is_empty());
-    assert_eq!(fetch_my_led_teams(&db, &member).await.unwrap().len(), 1);
+    assert!(fetch_my_led_teams(&db, &lead, false).await.unwrap().is_empty());
+    assert_eq!(fetch_my_led_teams(&db, &member, false).await.unwrap().len(), 1);
 
     // Archives the test organization. Changes one row in the temporary table and returns nothing.
     sqlx::query!(r#"UPDATE "organization" SET "archivedAt" = now()"#).execute(&db).await.unwrap();
-    assert!(fetch_my_led_teams(&db, &owner).await.unwrap().is_empty());
+    assert!(fetch_my_led_teams(&db, &owner, false).await.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -147,7 +148,7 @@ async fn leading_a_team_in_an_archived_organization_does_not_block_account_delet
     // Archives the test organization. Changes one row in the temporary table and returns nothing.
     sqlx::query!(r#"UPDATE "organization" SET "archivedAt" = now()"#).execute(&db).await.unwrap();
 
-    delete_user_account(&db, state.background_queue, &UserId("lead".into()), CODE).await.unwrap();
+    delete_user_account(&db, state.background_queue, &UserId("lead".into()), CODE, false).await.unwrap();
     assert_eq!(user_count(&db).await, 2);
 
     // Reads who leads the only team now. Changes nothing.
@@ -246,7 +247,7 @@ async fn only_the_lead_or_the_owner_can_transfer_the_lead_and_only_to_a_team_mem
     // The old lead is a normal member now: they can't transfer again, and they can leave.
     let refused = transfer_team_lead(&db, queue, &lead, ORGANIZATION, TEAM, &member).await;
     assert!(matches!(refused, Err(TeamError::NotTeamLeadOrOwner)), "{refused:?}");
-    leave_organization(&db, &lead, ORGANIZATION).await.unwrap();
+    leave_organization(&db, &lead, ORGANIZATION, false).await.unwrap();
 }
 
 #[tokio::test]
@@ -732,14 +733,17 @@ async fn user_count(db: &PgPool) -> i64 {
 }
 
 fn test_state(db: PgPool) -> AppState {
+    let jobs = JobQueue::new(db.clone());
     AppState {
         db,
         jwks: JwksCache::new("http://127.0.0.1:1".into()),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
+        jobs,
         r2: None,
         resend: resend_rs::Resend::new("re_test"),
         resend_from_email: "test@example.test".into(),
+        stripe: None,
         rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
     }
 }

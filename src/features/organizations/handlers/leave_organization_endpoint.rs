@@ -5,7 +5,9 @@ use crate::{
     errors::AppResult,
     features::{
         auth::auth_types::AuthenticatedUser,
-        organizations::mutations::leave_organization::leave_organization,
+        organizations::{
+            mutations::leave_organization::leave_organization, organizations_config::SUBSCRIPTION_PAYMENTS_ENABLED,
+        },
         ratelimit::{mutations::consume_ratelimit::consume_ratelimit, ratelimit_config::LEAVE_ORGANIZATION},
         validation::validation_types::AppPath,
     },
@@ -26,7 +28,7 @@ pub async fn leave_organization_endpoint(
         return Err(error.into());
     }
 
-    leave_organization(&state.db, &caller.user_id, organization_id).await?;
+    leave_organization(&state.db, &caller.user_id, organization_id, SUBSCRIPTION_PAYMENTS_ENABLED).await?;
 
     Ok(StatusCode::NO_CONTENT)
 }

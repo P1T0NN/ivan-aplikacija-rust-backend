@@ -10,6 +10,8 @@ use rust_starting_template::features::{
     resend::{handlers::send_sign_in_code_email_endpoint::send_sign_in_code_email_endpoint, resend::resend_init},
     uploads::{r2_storage::R2Storage, upload_routes::upload_routes},
     sales::sales_routes::sales_routes,
+    stripe::stripe_client::StripeClient,
+    subscriptions::subscriptions_routes::subscriptions_routes,
     teams::teams_routes::teams_routes,
     user::{handlers::fetch_users_endpoint::fetch_users_endpoint, user_routes::user_routes},
 };
@@ -43,8 +45,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // RateLimitCache::default() is the short version of Arc::new(Mutex::new(HashMap::new())).
     let ratelimit_cache = RateLimitCache::default();
 
+    let resend = resend_init(&config.resend_api_key);
+
+    let stripe = config.stripe.map(StripeClient::new);
+
     let jobs = JobQueue::new(db.clone());
-    tokio::spawn(run_worker(jobs.clone()));
+    tokio::spawn(run_worker(jobs.clone(), resend.clone(), config.resend_from_email.clone(), stripe.clone()));
 
     // NOTE FOR ME: 64 here is the maximum number of tasks that can wait in the channel at once. Worker still runs
     // one task at a time
@@ -61,9 +67,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         jwks: JwksCache::new(config.better_auth_url),
         ratelimit_cache,
         background_queue,
+        jobs: jobs.clone(),
         r2: config.r2.map(R2Storage::new),
-        resend: resend_init(&config.resend_api_key),
+        resend,
         resend_from_email: config.resend_from_email,
+        stripe,
         rust_api_secret: config.rust_api_secret,
     };
 
@@ -90,6 +98,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .merge(teams_routes(&state))
         .merge(sales_routes(&state))
         .merge(leaderboards_routes(&state))
+        .merge(subscriptions_routes(&state))
         .merge(user_routes(&state))
         .with_state(state);
 

@@ -20,7 +20,8 @@ use crate::{
 // to accept an invitation: the invitation email has no link, it tells the user to come here.
 // Answers 200 OK with { "organizationId": "..." }.
 // 404 "invitation" if there is no invitation with this id, 404 "organization" if the organization was deleted,
-// 403 if it was sent to a different email, 409 if it was already accepted, has expired, or the caller is already a member.
+// 403 if it was sent to a different email, 409 if it was already accepted, has expired, or the caller is already a member,
+// 423 if the organization is locked right now.
 // AppPath turns a malformed id into our JSON 400. No body.
 pub async fn accept_my_organization_invitation_endpoint(
     State(state): State<AppState>,

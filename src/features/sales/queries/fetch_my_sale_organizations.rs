@@ -6,16 +6,20 @@ use crate::features::{
         sales_errors::SaleError,
         sales_types::{SaleField, SaleOrganization, SaleTeam},
     },
+    subscriptions::helpers::get_locked_organization_ids::get_locked_organization_ids,
     user::user_types::UserId,
 };
 
 // Everything the "Record a Sale" page can pick from: the caller's organizations, each with the caller's own teams in it
 // and the organization's custom fields.
 // One request, so the page can fill in the organization and the team right away.
+// Locked organizations (not paid for) are left out: no sale can be recorded there.
 // No paging: one user is rarely in many organizations.
+// `payments_enabled` is SUBSCRIPTION_PAYMENTS_ENABLED, passed in so the tests can check both.
 pub async fn fetch_my_sale_organizations(
     db: &PgPool,
     caller_id: &UserId,
+    payments_enabled: bool,
 ) -> Result<Vec<SaleOrganization>, SaleError> {
     // Reads the organizations the caller is a member of, archived (deleted) ones left out. Changes nothing.
     // For each one, the inner SELECT builds a JSON list [{ "id", "name" }] of the teams the caller is in there,
@@ -26,7 +30,7 @@ pub async fn fetch_my_sale_organizations(
     // Err(sqlx::Error) if the database call fails.
     // `!` tells sqlx the value is never NULL. `: Json<Vec<SaleTeam>>` decodes the JSON list into Rust structs,
     // `: OrganizationCurrency` decodes the Postgres enum into the Rust one.
-    let organizations = sqlx::query_as!(
+    let mut organizations = sqlx::query_as!(
         SaleOrganization,
         r#"
         SELECT
@@ -64,6 +68,9 @@ pub async fn fetch_my_sale_organizations(
     )
     .fetch_all(db)
     .await?;
+
+    let locked_ids = get_locked_organization_ids(db, caller_id, payments_enabled).await?;
+    organizations.retain(|organization| !locked_ids.contains(&organization.id));
 
     Ok(organizations)
 }

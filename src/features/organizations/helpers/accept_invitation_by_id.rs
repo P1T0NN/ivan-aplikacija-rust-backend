@@ -4,9 +4,8 @@ use uuid::Uuid;
 use crate::{
     clock::clock_utils::clock_now,
     features::{
-        organizations::{
-            organizations_errors::OrganizationError,
-        },
+        organizations::organizations_errors::OrganizationError,
+        subscriptions::helpers::check_organization_locked::check_organization_locked,
         user::user_types::UserId,
     },
 };
@@ -18,23 +17,27 @@ use crate::{
 // NotFound if its organization is archived (deleted),
 // InvitationAlreadyAccepted if it was already used, InvitationExpired if it is too old,
 // InvitationEmailMismatch if the caller's email is not the one the invitation was sent to,
-// AlreadyMember if the caller is already a member of that organization.
+// AlreadyMember if the caller is already a member of that organization,
+// Locked if the organization isn't paid for: the invitation stays open, so they can accept it once it is.
+// `payments_enabled` is SUBSCRIPTION_PAYMENTS_ENABLED, passed in so the tests can check both.
 // Returns the organization's id, so the frontend can open it.
 pub async fn accept_invitation_by_id(
     db: &PgPool,
     caller_id: &UserId,
     invitation_id: Uuid,
+    payments_enabled: bool,
 ) -> Result<Uuid, OrganizationError> {
     // 1. Find the invitation.
     // Reads the invitation with this id (by its primary key): its id, email, expiry, when it was accepted,
     // and whether its organization is archived (deleted). Changes nothing.
-    // Returns Some({ id, email, expires_at, accepted_at, is_organization_archived }) if found
+    // Returns Some({ id, organization_id, email, expires_at, accepted_at, is_organization_archived }) if found
     // (accepted_at is None if not accepted yet), None if no invitation has this id.
     // Err(sqlx::Error) if the database call fails.
     let invitation = sqlx::query!(
         r#"
         SELECT
             "organizationInvitation"."id",
+            "organizationInvitation"."organizationId" AS "organization_id",
             "organizationInvitation"."email",
             "organizationInvitation"."expiresAt" AS "expires_at",
             "organizationInvitation"."acceptedAt" AS "accepted_at",
@@ -87,7 +90,14 @@ pub async fn accept_invitation_by_id(
         return Err(OrganizationError::InvitationEmailMismatch);
     }
 
-    // 4. Join the organization and mark the invitation accepted.
+    // 4. The organization must not be locked. Checked after the email, so only the invited person finds out.
+    let is_locked = check_organization_locked(db, invitation.organization_id, payments_enabled).await?;
+
+    if is_locked {
+        return Err(OrganizationError::Locked);
+    }
+
+    // 5. Join the organization and mark the invitation accepted.
     // In one statement:
     // 1. "acceptedInvitation": sets the invitation's "acceptedAt" to now, but only if it is still not accepted and not
     //    expired (steps 1 and 2 checked that, this repeats it in case another request accepted it in the meantime).

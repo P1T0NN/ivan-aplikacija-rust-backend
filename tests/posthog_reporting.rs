@@ -68,7 +68,12 @@ async fn reports_internal_http_errors_and_terminal_job_failures_only() {
     .await
     .unwrap();
 
-    let worker = tokio::spawn(run_worker(JobQueue::new(db.clone())));
+    let worker = tokio::spawn(run_worker(
+        JobQueue::new(db.clone()),
+        resend_rs::Resend::new("re_test"),
+        "test@example.test".into(),
+        None,
+    ));
     let mut reports = Vec::new();
     for _ in 0..2 {
         reports.push(

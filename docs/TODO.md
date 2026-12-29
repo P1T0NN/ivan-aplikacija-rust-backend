@@ -37,8 +37,8 @@ Permissions stay hardcoded: code can only check things it knows about.
 - [x] `fetch_my_organizations`: `GET /organizations?page=1`, the caller's organizations with their role in each, offset pagination (added 2026-12-19).
 - [x] Members: list them (`GET /organizations/{organization_id}/members`, offset pagination, sorted by name, needs `view_members`).
 - [x] Members: change a role, remove one.
-- [x] Invitations (decided 2026-12-18: valid 7 days, re-inviting renews an expired one, only existing platform users are invited, the email is sent on the background queue inside a transaction, the caller always gets 202).
-  - [x] Create: `POST /organizations/{organization_id}/invitations` with `{ "email", "locale"? }`, needs `invite_members`. Only existing platform users get an email (no link since 2026-12-21: it says to accept in the app, Organizations → Invitations and requests); always answers 202 (work runs on the background queue), so registered emails can't be discovered.
+- [x] Invitations (decided 2026-12-18: valid 7 days, re-inviting renews an expired one, only existing platform users are invited, the email is sent by a retried job, `invite_user_by_email`, since 2026-12-28, the caller always gets 202).
+  - [x] Create: `POST /organizations/{organization_id}/invitations` with `{ "email", "locale"? }`, needs `invite_members`. Only existing platform users get an email (no link since 2026-12-21: it says to accept in the app, Organizations → Invitations and requests); always answers 202 (work runs as a job), so registered emails can't be discovered.
   - [x] Accept: only in the app, `POST /me/invitations/{invitation_id}/accept` (the email link and `POST /invitations/{token}/accept` were removed 2026-12-21, with the `"tokenHash"` column), logged-in user whose email matches the invitation, joins with the default role (invitation marked accepted in the same statement), answers 200 with `{ "organizationId" }`.
   - [x] List pending: `GET /organizations/{organization_id}/invitations?page=1`, needs `invite_members`, open invitations newest first, expired ones included with `isExpired`.
 
@@ -179,3 +179,117 @@ One thing at a time: finish one item before starting the next.
   - [x] Edit it: `PATCH /organizations/{organization_id}/leaderboard`, only the owner.
   - [x] Give out its prize: the same cron as for the teams (`award_leaderboard_prizes`). Teams tied for first all win.
   - [ ] App: the page, its edit form, and `teamName` in the "you won" message.
+
+## Stripe subscriptions (started 2026-12-28)
+
+Every organization is paid for separately, with Stripe. The app is only in the US for now, where it may link to a payment page
+outside the app: it asks this backend for a link to Stripe and opens it in the phone's browser. The website has no login, it only shows a message when people come back from Stripe.
+A card belongs to the owner who entered it: when ownership is transferred, the new owner has to pay with their own.
+One thing at a time: finish one item before starting the next.
+
+**Decisions (2026-12-28):**
+- [x] `SUBSCRIPTION_PAYMENTS_ENABLED` in `organizations_config.rs` turns all of it on or off. While it is `false`, everything works like today: no Stripe, no checks, and every new organization is free (`"isFree"` is true by default).
+- [x] One flat monthly price per organization (for example 19.99), the same for all. No plans and no member limits.
+- [x] A user can create as many organizations as they want and pays for each: 6 organizations cost 6 × 19.99 a month.
+- [x] A 14-day free trial (`ORGANIZATION_TRIAL_IN_DAYS`), for only one organization per user. Without a card and without Stripe.
+- [x] When a payment fails, the organization keeps working for 3 more days (`ORGANIZATION_PAYMENT_GRACE_IN_DAYS`), and only the owner sees a warning. After that it is locked.
+- [x] When an organization isn't paid for, it is **locked**: nobody can open it, not even to look, the owner included. Its data is never deleted because of it, and paying opens it again right away.
+- [x] Organizations created while payments were off stay free. `"organization"."isFree"` says so, and a platform admin can change it at any time, in both directions.
+
+An organization is open if payments are off, or `"isFree"` is true, or its trial isn't over, or its `"status"` is `active` or `trialing`, or it is `past_due` (the card was declined and Stripe is retrying it) for less than 3 days (`"pastDueSince"`). Otherwise it is locked.
+
+**What people see on a locked organization's card, in the list of their organizations:**
+
+| | The owner | Everyone else |
+|---|---|---|
+| The card | Greyed out, can't be opened | Greyed out, can't be opened |
+| Label | "Payment past due", "Trial ended", "Subscription ended" or "Payment needed" | "Temporarily unavailable" |
+| Text | "You can't view or edit this organization until it is paid for. Nothing was deleted." | "This organization is paused. Contact {owner's name} to open it again. Your sales are saved." |
+| Buttons | "Renew" ("Pay" if it was never paid for), and "Delete" | "Leave" |
+
+Members are never told it is about money: that is between the owner and us.
+
+**The steps (one by one, reviewed after each):**
+
+**Step 0. Table (done):**
+- [x] Config: `SUBSCRIPTION_PAYMENTS_ENABLED` (`false` for now), `ORGANIZATION_TRIAL_IN_DAYS` and `ORGANIZATION_PAYMENT_GRACE_IN_DAYS`.
+- [x] Migration `create_organization_subscriptions`: `"organizationSubscription"`, at most one row per organization, with its trial and its Stripe subscription. The database allows one trial per user. Also adds `"organization"."isFree"`.
+- No table for Stripe's events: the sync job always reads the current subscription from Stripe, so the same event twice, or two in the wrong order, does no harm.
+- No card details in our database, ever. Stripe keeps them.
+
+**Step 1. Base (done):**
+- [x] Folder `src/features/subscriptions/` with `SubscriptionStatus`, `OrganizationSubscription` and `SubscriptionError`.
+- [x] Env variables `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID` and `STRIPE_REDIRECT_URL` (where Stripe sends people back to). While payments are on, the server refuses to start without them. While they are off, they can be empty.
+  - [x] Filled in: the secret key, the price id (test mode) and the website's address.
+  - [ ] Still to fill in: the webhook secret (`stripe listen` prints it).
+- [x] How to call Stripe: plain HTTP requests with `reqwest`, no Stripe crate.
+
+**Step 2. Read (done):**
+- [x] The one rule that decides if an organization is open or locked (written above), in one place, used by everything else: `get_subscription_access`.
+- [x] `GET /organizations/{organization_id}/subscription` (`fetch_organization_subscription`), any member, website and app. Also says if payments are on, so they know if they should show anything. Only the owner gets `details` (why it is locked, the trial, the subscription).
+- [x] `locksAtReason` next to `locksAt`, here and in `GET /organizations`, only for the owner: `trial`, `payment_past_due`, `subscription_cancelled` or `previous_owner` (after a transfer: the rest of the previous owner's trial or paid month). So the app can show a calm "Free trial" label, and a warning only when something needs attention.
+
+**Step 3. Trial, in `create_organization` (done):**
+- [x] While payments are off, the organization is free (`"isFree"`). While they are on, it is not.
+- [x] The user's first one while payments are on gets the trial, saved in the same statement as the organization. A free organization doesn't use up the trial.
+- [x] Every next one gets no trial, so it is locked until it is paid for. It has no row in `"organizationSubscription"` until then.
+- [x] `GET /organizations` says what the user's next organization would get, before they create it: `newOrganizationAccess` (`free`, `trial` or `needs_payment`) and `trialInDays` (`get_new_organization_access`). Only a preview, creating it decides.
+- [x] `POST /organizations` answers with `{ "organizationId", "needsPayment", "trialEndsAt" }` (`trialEndsAt` is null without a trial). If it needs payment, the app asks for the payment link right away (step 4).
+  Creating doesn't call Stripe itself: the organization is then saved even if Stripe is down, and the same payment link endpoint also works when a trial ends.
+
+**Step 4. Pay (done):**
+- [x] `src/features/stripe/`: only how to talk to Stripe (client, config, errors, Stripe's answers). It knows nothing about organizations; `subscriptions/` uses it, never the other way around.
+- [x] The Stripe client (`stripe_client.rs`): one place that sends requests to Stripe, with a time limit and a fixed API version.
+- [x] `POST /organizations/{organization_id}/subscription/checkout` (`create_checkout_session`), only the owner. Answers with a link to Stripe Checkout.
+  Refused (409) if the organization already has a running subscription, so nobody pays twice. Paying during the trial: Stripe takes the first payment when the trial ends.
+  Afterwards Stripe sends the browser to `{STRIPE_REDIRECT_URL}/organizations/{organization_id}?payment=success` or `?payment=cancelled`.
+
+**Step 5. Sync job (done):**
+- [x] `sync_organization_subscription`: reads the subscription from Stripe and updates our row. The only place that writes what Stripe says.
+  Sets `"pastDueSince"` when the status becomes `past_due`, keeps it while it stays that way (each failed retry sends an event too), and clears it otherwise.
+  The job type and its payload (the organization id) exist, but nothing adds the job to the queue until step 6.
+
+**Step 6. Webhook (done):**
+- [x] `POST /webhooks/stripe` (`stripe_webhook_endpoint`), only Stripe: checks the signature on the raw body, no user session. Saves the job of step 5 and answers. If the job can't be saved it answers 500, and Stripe sends the event again.
+- [ ] Try the whole payment on the PC with the Stripe CLI (`stripe listen --events "customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed" --forward-to localhost:3000/webhooks/stripe`) and the test card 4242 4242 4242 4242.
+
+**Step 7. Customer portal (done):**
+- [x] `POST /organizations/{organization_id}/subscription/portal` (`create_billing_portal_session`), only the owner. Answers with a link to Stripe's page for changing the card, invoices and cancelling. Works also while payments are off, so a subscription can always be cancelled.
+- [ ] Save the portal's settings once in Stripe's dashboard (Settings > Billing > Customer portal), otherwise Stripe refuses to make the link. On: change the card, invoices, cancel at the end of the period. Off: cancel immediately, switch plans, change the quantity.
+
+**Transferring ownership (decided and done 2026-12-29):**
+- [x] The old owner's card is disconnected right away (`detach_subscription_from_owner`), and a job cancels their subscription. The new owner never sees their card or invoices.
+- [x] The month that is already paid isn't lost: the organization stays open until then (saved in `"trialEndsAt"`), and the new owner sees it in `locksAt`. If they pay before that, their first payment is taken when it ends.
+- [x] `"trialEndsAtSource"` says where the time in `"trialEndsAt"` comes from: `trial` or `previous_subscription`. So an owner who gives an organization away and gets it back sees `trial` only if it really is their free trial.
+- [x] If the old owner still pays afterwards, on a payment page they had left open, that subscription is cancelled too, and the organization gets the month.
+
+**Step 8. Locking, always here in the backend (done):**
+- [x] `check_organization_membership` refuses a locked organization, for reading and for changing, its owner included. Almost every endpoint goes through it. The answer is 423 with the code `organization_locked`, and never says why.
+- [x] Still works while locked (`check_organization_membership_even_if_locked`): `GET .../subscription` for everyone, paying, managing the payment and archiving for the owner, leaving for everyone else.
+- [x] Joining by code and by invitation is refused. The invitation stays open, so it works once the organization is paid for.
+- [x] `GET /me/sale-organizations` leaves locked organizations out.
+- [x] `GET /organizations` still lists them, with `isLocked`, `ownerName`, and only for the owner `lockReason` (`payment_past_due`, `trial_ended`, `subscription_ended`, `payment_needed`), `locksAt` and `locksAtReason` (when and why an open one will lock).
+- [x] A team lead can leave a locked organization or delete their account: their teams go to the owner (`give_teams_to_owner`).
+
+**Step 9. Archive and restore (done):**
+- [x] Archiving cancels the subscription at the end of the month that is already paid. If a payment had failed, it cancels right away, so Stripe stops trying the card. Also while payments are off.
+- [x] Restoring turns the payments back on if that month isn't over. Otherwise the owner pays again. A subscription the owner had cancelled themselves stays cancelled.
+- [x] Both use the job of step 5, which looks at whether the organization is archived right now (`match_subscription_to_archive`). So retries, or archiving and restoring quickly, can't leave it in the wrong state.
+- [x] `enqueue_job_in_transaction`: an organization is never archived without the job that stops its payments.
+
+**After that, platform admin (for the admin pages):**
+- [ ] List all organizations with their owner, `"isFree"`, trial and subscription status, with a filter for the free ones.
+- [ ] Change `"isFree"`, only for platform admins (`require_admin`), with an audit event.
+  - From paid to free: also stops a running Stripe subscription, otherwise the owner keeps paying.
+  - From free to paid: the organization would lock at once, so give the owner time first. Suggested: the admin picks a date, saved as `"trialEndsAt"`. Needs its own value in `"trialEndsAtSource"` and in `locksAtReason`, otherwise the owner would see `previous_owner`.
+
+**Before going live:**
+- [ ] Try it all in Stripe's test mode: pay, a declined card, cancel, renew, a second organization, archive and restore.
+- [ ] App: the locked card above, "Pay"/"Renew", "Manage billing", the free trial before creating an organization (`newOrganizationAccess`), and what `locksAtReason` says when `locksAt` is set: a calm "Free trial" label for `trial`, a warning for the others. A 423 answer anywhere means the organization was just locked: go back to the list.
+- [ ] Email the owner before the trial ends and when a payment fails, so a locked organization is never a surprise.
+- [x] Website: the page Stripe sends people back to (`/organizations/{organization_id}`).
+- [ ] Check Apple's and Google's current rules and fees for payment links in US apps. Check them again before releasing the app in any other country.
+- [ ] Webhook: add the endpoint `https://<backend>/webhooks/stripe` in Stripe's dashboard with the events `customer.subscription.created`, `.updated`, `.deleted`, `.paused` and `.resumed`, and put its own secret into the server's `STRIPE_WEBHOOK_SECRET` (not the one from the Stripe CLI).
+- [ ] Save the customer portal's settings in live mode too (test mode has its own).
+- [ ] Live keys: test mode and live mode have different customers, so empty the Stripe columns of `"organizationSubscription"` if anything was tested on the same database.
+- [ ] Set `SUBSCRIPTION_PAYMENTS_ENABLED` to `true`.

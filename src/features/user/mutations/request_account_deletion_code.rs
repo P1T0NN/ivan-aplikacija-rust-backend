@@ -5,6 +5,7 @@ use crate::{
     features::{
         emails::utils::{generate_email_otp::generate_email_otp, hash_email_otp::hash_email_otp},
         resend::mutations::send_account_deletion_code_email::send_account_deletion_code_email,
+        subscriptions::helpers::get_locked_organization_ids::get_locked_organization_ids,
         translations::translations_types::Locale,
         user::{user_config::ACCOUNT_DELETION_CODE_EXPIRES_IN_MINUTES, user_errors::UserError, user_types::UserId},
     },
@@ -17,11 +18,15 @@ use crate::{
 // and this is checked here so no email is sent for an account that can't be deleted yet.
 // LeadsTeams if the caller leads a team in an active organization: they must transfer its leadership first.
 // Archived organizations don't block: delete_user_account deletes them for good together with the account.
+// Teams in locked organizations (not paid for) don't block either: nobody can pick a new lead there, so delete_user_account
+// gives them to the owner. Owning a locked organization does block: the owner can still delete it.
+// `payments_enabled` is SUBSCRIPTION_PAYMENTS_ENABLED, passed in so the tests can check both.
 // NotFound if the caller's "user" row is gone. Email if Resend fails (then no code is saved).
 pub async fn request_account_deletion_code(
     state: &AppState,
     caller_id: &UserId,
     locale: Locale,
+    payments_enabled: bool,
 ) -> Result<(), UserError> {
     // 1. The caller must not own any active organization.
     // Checks whether the caller has a membership with the owner role in any organization that is not archived
@@ -50,9 +55,11 @@ pub async fn request_account_deletion_code(
     }
 
     // 2. The caller must not lead any team.
+    let locked_ids = get_locked_organization_ids(&state.db, caller_id, payments_enabled).await?;
+
     // Checks whether the caller is the lead ("leadId") of a team in any organization that is not archived
     // ("archivedAt" is NULL). Teams in archived organizations are skipped: nobody can open those to change the lead,
-    // so they must not block the account. Changes nothing.
+    // so they must not block the account. The same for teams in locked organizations ($2). Changes nothing.
     // Returns true if they lead at least one such team, false if none. Err(sqlx::Error) if the database call fails.
     // `!` tells sqlx EXISTS(...) is never NULL, so the value is `bool`, not `Option<bool>`.
     let leads_teams = sqlx::query_scalar!(
@@ -63,9 +70,11 @@ pub async fn request_account_deletion_code(
             JOIN "organization" ON "organization"."id" = "team"."organizationId"
             WHERE "team"."leadId" = $1
                 AND "organization"."archivedAt" IS NULL
+                AND "organization"."id" <> ALL($2)
         ) AS "leads!"
         "#,
-        caller_id.0
+        caller_id.0,
+        &locked_ids
     )
     .fetch_one(&state.db)
     .await?;

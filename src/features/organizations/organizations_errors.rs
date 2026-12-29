@@ -1,6 +1,6 @@
 use crate::{
     errors::{AppError, FieldError},
-    features::resend::resend_errors::ResendError,
+    features::{jobs::jobs_errors::JobError, resend::resend_errors::ResendError},
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -19,6 +19,9 @@ pub enum OrganizationError {
     /// so outsiders cannot tell which organizations exist.
     #[error("not a member of this organization")]
     NotAMember,
+    /// The organization isn't paid for, so nobody can open it, its owner included (check_organization_membership).
+    #[error("this organization is temporarily unavailable")]
+    Locked,
     /// The caller is a member, but their role is too low for this action.
     #[error("your role does not allow this action")]
     InsufficientRole,
@@ -86,9 +89,16 @@ pub enum OrganizationError {
     /// The default role (the one new members get) can not be deleted.
     #[error("the role new members get can not be deleted")]
     DefaultRoleRequired,
-    /// The invitation email could not be sent. The invitation is not saved, so the inviter can simply try again.
+    /// The invitation email could not be sent. The invitation is not saved, and the job tries again later.
     #[error(transparent)]
     InvitationEmail(ResendError),
+    /// The job that sends the invitation could not be saved, so nothing will be sent. The inviter can try again.
+    #[error(transparent)]
+    InvitationJob(JobError),
+    /// The job that stops or resumes the payments could not be saved. Then the organization is not archived, restored or
+    /// transferred either.
+    #[error(transparent)]
+    SubscriptionJob(JobError),
     #[error(transparent)]
     Db(sqlx::Error),
 }
@@ -105,9 +115,9 @@ impl From<sqlx::Error> for OrganizationError {
             Some("organizationMemberPkey") => Self::AlreadyMember,
             Some("organizationMemberOrganizationIdFkey")
             | Some("organizationInvitationOrganizationIdFkey") => Self::NotFound,
-            Some("organizationMemberUserIdFkey") | Some("organizationInvitationInvitedByFkey") => {
-                Self::UserNotFound
-            }
+            Some("organizationMemberUserIdFkey")
+            | Some("organizationInvitationInvitedByFkey")
+            | Some("organizationSubscriptionTrialUserIdFkey") => Self::UserNotFound,
             Some("organizationInvitationOpenEmailKey") => Self::AlreadyInvited,
             Some("organizationRoleOrganizationIdFkey") => Self::NotFound,
             Some("organizationRoleNameKey") => Self::RoleNameTaken,
@@ -134,6 +144,7 @@ impl From<OrganizationError> for AppError {
             OrganizationError::NotFound | OrganizationError::NotAMember => {
                 Self::NotFound("organization")
             }
+            OrganizationError::Locked => Self::OrganizationLocked,
             OrganizationError::UserNotFound => Self::NotFound("user"),
             OrganizationError::MemberNotFound => Self::NotFound("member"),
             OrganizationError::InvitationNotFound => Self::NotFound("invitation"),
@@ -168,6 +179,8 @@ impl From<OrganizationError> for AppError {
             }
             // ResendError already knows its HTTP answer (a generic 500, details only in the logs).
             OrganizationError::InvitationEmail(error) => error.into(),
+            // Same for JobError.
+            OrganizationError::InvitationJob(error) | OrganizationError::SubscriptionJob(error) => error.into(),
             OrganizationError::Db(error) => Self::internal(error),
         }
     }

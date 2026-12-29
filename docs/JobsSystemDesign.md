@@ -10,6 +10,8 @@ The template will use a PostgreSQL-backed job queue under `src/features/jobs/`. 
 4. The worker calls the function for that job type after committing the claim. The worker also checks PostgreSQL at startup and periodically so a missed wake-up or restart still allows due jobs to run.
 5. A successful attempt sets the status to `success` and records when the job finished. A failed attempt records the error and follows the schedule below.
 
+When a job must be saved together with another change, call `enqueue_job_in_transaction` with that transaction, and wake the worker after the commit (`jobs.wake.notify_one()`). Then neither is ever saved alone. Example: `archive_organization`.
+
 The first attempt is eligible immediately. The caller can continue as soon as the job is saved, and the worker runs the job in the background.
 
 ## Retry schedule

@@ -6,6 +6,7 @@ use crate::{
         auth::auth_types::AuthenticatedUser,
         organizations::{
             mutations::request_to_join_organization::request_to_join_organization,
+            organizations_config::SUBSCRIPTION_PAYMENTS_ENABLED,
             organizations_types::RequestToJoinOrganizationRequest,
         },
         ratelimit::{mutations::consume_ratelimit::consume_ratelimit, ratelimit_config::REQUEST_TO_JOIN_ORGANIZATION},
@@ -20,6 +21,7 @@ use crate::{
 // Answers 201 Created with an empty body.
 // 404 "organization" if no organization has this code,
 // 409 if the caller is already a member or already has a pending request there,
+// 423 if the organization is locked right now,
 // 422 if the code is not 8 characters.
 // ValidatedJson must be the last argument: it reads the request body, and axum allows only one body reader, last.
 pub async fn request_to_join_organization_endpoint(
@@ -31,7 +33,8 @@ pub async fn request_to_join_organization_endpoint(
         return Err(error.into());
     }
 
-    request_to_join_organization(&state.db, &caller.user_id, &payload.join_code).await?;
+    request_to_join_organization(&state.db, &caller.user_id, &payload.join_code, SUBSCRIPTION_PAYMENTS_ENABLED)
+        .await?;
 
     Ok(StatusCode::CREATED)
 }

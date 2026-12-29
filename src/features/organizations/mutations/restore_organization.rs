@@ -9,6 +9,7 @@ use crate::{
             organizations_config::ORGANIZATION_RESTORE_WINDOW_IN_DAYS,
             organizations_errors::OrganizationError,
         },
+        subscriptions::helpers::enqueue_subscription_sync::enqueue_subscription_sync,
         user::user_types::UserId,
     },
     state::AppState,
@@ -16,6 +17,7 @@ use crate::{
 
 // The owner restores an archived (deleted) organization within ORGANIZATION_RESTORE_WINDOW_IN_DAYS days.
 // It becomes exactly as it was: members, roles, invitations and join requests were never removed.
+// Its payments start again too, if the month that was already paid isn't over. Otherwise it is locked until the owner pays.
 // NotFound if the caller is not the owner of this organization (other members can't see an archived one, so they
 // get the same answer as outsiders), OrganizationNotArchived if it is not archived,
 // RestorePeriodEnded if the restore period is over (the daily cron deletes it soon).
@@ -65,7 +67,9 @@ pub async fn restore_organization(
         return Err(OrganizationError::RestorePeriodEnded);
     }
 
-    // 2. Restore it.
+    // 2. Restore it, and save the job that turns its payments back on. In one transaction, so neither happens alone.
+    let mut transaction = state.db.begin().await?;
+
     // Sets the organization's "archivedAt" back to NULL, but only if it is still archived and its restore period is
     // still running (repeats step 1 in case it changed in the meantime). Changes at most one row.
     // Returns how many rows were changed: 1 if restored now, 0 if it was restored or its period ended meanwhile.
@@ -79,12 +83,19 @@ pub async fn restore_organization(
         ORGANIZATION_RESTORE_WINDOW_IN_DAYS,
         now
     )
-    .execute(&state.db)
+    .execute(&mut *transaction)
     .await?;
 
     if restore.rows_affected() == 0 {
         return Err(OrganizationError::OrganizationNotArchived);
     }
+
+    if let Err(error) = enqueue_subscription_sync(&mut transaction, organization_id).await {
+        return Err(OrganizationError::SubscriptionJob(error));
+    }
+
+    transaction.commit().await?;
+    state.jobs.wake.notify_one();
 
     // 3. Record who restored it, on the background queue (best effort, see AuditLogsSystemDesign.md).
     let audit_task = record_audit_event(

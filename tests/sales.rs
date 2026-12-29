@@ -8,6 +8,7 @@ use rust_starting_template::utils::time_zones::time_zones_config::DEFAULT_TIME_Z
 use rust_starting_template::features::{
     auth::auth_types::JwksCache,
     background_queue::background_queue_types::BackgroundQueue,
+    jobs::jobs_types::JobQueue,
     organizations::{
         mutations::create_organization::create_organization,
         organizations_errors::OrganizationError,
@@ -94,7 +95,7 @@ async fn sale_is_refused_for_outsiders_archived_organizations_and_bad_amounts() 
     sqlx::query!(r#"UPDATE "organization" SET "archivedAt" = now()"#).execute(&db).await.unwrap();
     let refused = record_sale(&db, &seller, ORGANIZATION, Some(TEAM), 1, &HashMap::new()).await;
     assert!(matches!(refused, Err(SaleError::Organization(OrganizationError::NotAMember))), "{refused:?}");
-    assert!(fetch_my_sale_organizations(&db, &seller).await.unwrap().is_empty());
+    assert!(fetch_my_sale_organizations(&db, &seller, false).await.unwrap().is_empty());
     assert_eq!(sale_count(&db).await, 0);
 }
 
@@ -103,15 +104,15 @@ async fn sale_organizations_list_only_the_callers_own_teams() {
     let db = sales_test_pool().await;
 
     // Checked as JSON, exactly as the app receives it.
-    let organizations = fetch_my_sale_organizations(&db, &UserId("seller".into())).await.unwrap();
+    let organizations = fetch_my_sale_organizations(&db, &UserId("seller".into()), false).await.unwrap();
     assert_eq!(
         serde_json::to_value(&organizations).unwrap(),
         json!([{ "id": ORGANIZATION, "name": "Test", "currency": "USD", "teams": [{ "id": TEAM, "name": "Team" }], "fields": [] }])
     );
 
-    let organizations = fetch_my_sale_organizations(&db, &UserId("loner".into())).await.unwrap();
+    let organizations = fetch_my_sale_organizations(&db, &UserId("loner".into()), false).await.unwrap();
     assert_eq!(serde_json::to_value(&organizations).unwrap()[0]["teams"], json!([]));
-    assert!(fetch_my_sale_organizations(&db, &UserId("outsider".into())).await.unwrap().is_empty());
+    assert!(fetch_my_sale_organizations(&db, &UserId("outsider".into()), false).await.unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -844,11 +845,11 @@ async fn organization_is_created_with_the_picked_currency_and_time_zone() {
     let db = sales_test_pool().await;
     let outsider = UserId("outsider".into());
 
-    create_organization(&db, outsider.clone(), "Euro shop with a name that is longer than 50 letters".into(), OrganizationCurrency::Eur, chrono_tz::Europe::Paris)
+    create_organization(&db, outsider.clone(), "Euro shop with a name that is longer than 50 letters".into(), OrganizationCurrency::Eur, chrono_tz::Europe::Paris, false)
         .await
         .unwrap();
 
-    let organizations = fetch_my_sale_organizations(&db, &outsider).await.unwrap();
+    let organizations = fetch_my_sale_organizations(&db, &outsider, false).await.unwrap();
     assert_eq!(organizations.len(), 1);
     let organization = fetch_organization(&db, &outsider, organizations[0].id).await.unwrap();
     assert_eq!(organization.currency, OrganizationCurrency::Eur);
@@ -984,7 +985,7 @@ async fn sale_is_saved_with_the_answers_to_the_custom_fields() {
     let note = create_sale_field(&db, &seller, ORGANIZATION, "Note".into(), SaleFieldType::Any, true).await.unwrap();
 
     // The "Record a Sale" page gets the fields in order, as JSON.
-    let organizations = fetch_my_sale_organizations(&db, &seller).await.unwrap();
+    let organizations = fetch_my_sale_organizations(&db, &seller, false).await.unwrap();
     assert_eq!(
         serde_json::to_value(&organizations).unwrap()[0]["fields"],
         json!([
@@ -1048,14 +1049,17 @@ async fn let_members_edit_the_organization(db: &PgPool) {
 }
 
 fn test_state(db: PgPool) -> AppState {
+    let jobs = JobQueue::new(db.clone());
     AppState {
         db,
         jwks: JwksCache::new("http://127.0.0.1:1".into()),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(tokio::sync::mpsc::channel(1).0),
+        jobs,
         r2: None,
         resend: resend_rs::Resend::new("re_test"),
         resend_from_email: "test@example.test".into(),
+        stripe: None,
         rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
     }
 }

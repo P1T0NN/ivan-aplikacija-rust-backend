@@ -279,6 +279,23 @@ pub const REORDER_SALE_FIELDS: RateLimitRule = RateLimitRule {
     cost: 1
 };
 
+// SUBSCRIPTIONS ONLY
+
+// Every call makes a few requests to Stripe, so only 10 per user per minute.
+pub const CREATE_CHECKOUT_SESSION: RateLimitRule = RateLimitRule {
+    name: "create-checkout-session",
+    capacity: 10,
+    window: 60,
+    cost: 1
+};
+
+pub const CREATE_BILLING_PORTAL_SESSION: RateLimitRule = RateLimitRule {
+    name: "create-billing-portal-session",
+    capacity: 10,
+    window: 60,
+    cost: 1
+};
+
 // NEWSLETTER ONLY
 
 pub const SUBSCRIBE_TO_NEWSLETTER: RateLimitRule = RateLimitRule {

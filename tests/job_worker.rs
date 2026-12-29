@@ -38,7 +38,12 @@ async fn worker_resumes_claiming_jobs_after_a_query_error() {
         .await
         .expect("test setup should return the connection");
 
-    let worker = tokio::spawn(run_worker(JobQueue::new(db.clone())));
+    let worker = tokio::spawn(run_worker(
+        JobQueue::new(db.clone()),
+        resend_rs::Resend::new("re_test"),
+        "test@example.test".into(),
+        None,
+    ));
     time::timeout(Duration::from_secs(5), released.notified())
         .await
         .expect("the failed claim query should return the connection");

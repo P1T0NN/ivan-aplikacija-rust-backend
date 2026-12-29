@@ -12,6 +12,7 @@ use rust_starting_template::{
     env_config::R2Config,
     features::{
         background_queue::background_queue_types::BackgroundQueue,
+        jobs::jobs_types::JobQueue,
         uploads::{
             r2_storage::R2Storage, upload_routes::upload_routes, uploads_config::UPLOADS_CONFIG,
         },
@@ -42,14 +43,18 @@ async fn upload_route_validates_input_and_stores_optimized_webp() {
     );
     let stub_task = tokio::spawn(async move { axum::serve(listener, stub).await.unwrap() });
 
+    let db = session_test_pool().await;
+    let jobs = JobQueue::new(db.clone());
     let state = AppState {
-        db: session_test_pool().await,
+        db,
         jwks: test_jwks_cache(),
         ratelimit_cache: Default::default(),
         background_queue: BackgroundQueue::new(mpsc::channel(1).0), // 1 unused queue slot.
+        jobs,
         r2: None,
         resend: resend_rs::Resend::new("re_test"),
         resend_from_email: "test@example.test".into(),
+        stripe: None,
         rust_api_secret: "test-rust-api-secret-at-least-32-chars".into(),
     };
     let disabled = upload_routes(&state).with_state(state.clone());

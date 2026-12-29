@@ -1,6 +1,7 @@
 use sqlx::PgPool;
 
 use crate::features::{
+    subscriptions::helpers::get_locked_organization_ids::get_locked_organization_ids,
     teams::{teams_errors::TeamError, teams_types::LedTeam},
     user::user_types::UserId,
 };
@@ -8,8 +9,15 @@ use crate::features::{
 // Every team the caller leads, in any organization, for the "Delete account" screen: each one blocks deleting the account
 // until it has a new lead. Uses the same filter as the check in request_account_deletion_code and delete_user_account,
 // so an empty list means no team blocks it.
+// Teams in locked organizations (not paid for) are left out like archived ones: nobody can pick a new lead there, so they
+// go to the owner when the account is deleted.
 // No paging: one user rarely leads many teams.
-pub async fn fetch_my_led_teams(db: &PgPool, caller_id: &UserId) -> Result<Vec<LedTeam>, TeamError> {
+// `payments_enabled` is SUBSCRIPTION_PAYMENTS_ENABLED, passed in so the tests can check both.
+pub async fn fetch_my_led_teams(
+    db: &PgPool,
+    caller_id: &UserId,
+    payments_enabled: bool,
+) -> Result<Vec<LedTeam>, TeamError> {
     // Reads the teams whose lead ("leadId") is the caller, each with its organization's name. Changes nothing.
     // Teams in archived organizations ("archivedAt" is set) are skipped: they don't block deleting the account.
     // Sorted by organization name, then team name (A to Z, ignoring case), with the ids last so the order never changes.
@@ -17,7 +25,7 @@ pub async fn fetch_my_led_teams(db: &PgPool, caller_id: &UserId) -> Result<Vec<L
     // Err(sqlx::Error) if the database call fails.
     // `AS "..."` renames each column to the struct's field name so query_as! can match them.
     // `!` tells sqlx the value is never NULL.
-    let teams = sqlx::query_as!(
+    let mut teams = sqlx::query_as!(
         LedTeam,
         r#"
         SELECT
@@ -34,6 +42,9 @@ pub async fn fetch_my_led_teams(db: &PgPool, caller_id: &UserId) -> Result<Vec<L
     )
     .fetch_all(db)
     .await?;
+
+    let locked_ids = get_locked_organization_ids(db, caller_id, payments_enabled).await?;
+    teams.retain(|team| !locked_ids.contains(&team.organization_id));
 
     Ok(teams)
 }
